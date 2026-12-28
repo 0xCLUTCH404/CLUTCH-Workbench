@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 — 2026-12-28
+
+- New CLUTCH mascot/workbench emblem, app icons and favicon.
+- 21 bespoke tool illustrations and four category illustrations, with larger visual tiles and hover motion.
+- Local artwork included in server allowlist and offline app cache.
+- Added artwork integrity and route coverage tests.
+
 ## 0.1.0 — 2026-12-28
 
 - Initial implementation: 21 tools across four categories.

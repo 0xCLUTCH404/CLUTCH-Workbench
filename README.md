@@ -3,10 +3,16 @@
   <h1>CLUTCH Workbench</h1>
   <p><strong>Your data. Your rules.</strong></p>
   <p>A private, local-first workspace for everyday digital tasks. Twenty-one utilities, no API keys, no account, no runtime dependencies.</p>
-  <p><strong><a href="https://0xclutch404.github.io/CLUTCH-Workbench/">Launch Workbench ↗</a></strong> · <a href="https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/tag/v0.1.0">Download v0.1.0</a></p>
+  <p><strong><a href="https://0xclutch404.github.io/CLUTCH-Workbench/">Launch Workbench ↗</a></strong> · <a href="https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases">Releases</a></p>
   <p><a href="#quick-start">Quick start</a> · <a href="#tools">Explore tools</a> · <a href="CONTRIBUTING.md">Contribute</a> · <a href="docs/README.fr.md">Français</a></p>
   <p><a href="https://github.com/0xCLUTCH404/CLUTCH-Workbench/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/0xCLUTCH404/CLUTCH-Workbench/actions/workflows/ci.yml/badge.svg"></a> <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-ff3d4d"></a> <img alt="Local-first" src="https://img.shields.io/badge/privacy-local--first-16161a"></p>
 </div>
+
+## A unified visual identity
+
+The CLUTCH mascot meets a modular workbench: custom red, white and graphite artwork for every tool and category.
+
+<img src="assets/icon-gallery.webp" alt="All 21 Workbench tool illustrations and four category illustrations" width="640">
 
 ## Why Workbench?
 

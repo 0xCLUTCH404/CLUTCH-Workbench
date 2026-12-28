@@ -4,6 +4,8 @@ Une boîte à outils locale et gratuite pour les développeurs, étudiants, prof
 
 ## Démarrage
 
+[Ouvrir Workbench en ligne](https://0xclutch404.github.io/CLUTCH-Workbench/) — aucune installation requise. L’interface utilise une nouvelle identité CLUTCH et des illustrations dédiées à chacun des 21 outils.
+
 Installe Node.js 20 ou plus, puis exécute :
 
 ```bash
