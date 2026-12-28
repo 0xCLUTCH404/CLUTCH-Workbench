@@ -29,3 +29,12 @@ test('unit conversion',()=>{assert.equal(t.units('100','c-f'),'212');assert.thro
 test('text counters Unicode',()=>assert.deepEqual(JSON.parse(t.textStats('a 🌍')),{characters:3,utf8_bytes:6,words:2,lines:1,reading_minutes_at_200_wpm:0.01}));
 test('limits reject oversized text',()=>assert.throws(()=>t.limit('x'.repeat(250001))));
 test('all synchronous/async tools execute with example inputs',async()=>{for(const tool of t.tools.filter(x=>!x.worker)){const result=await tool.run(tool.example||'',tool.option?.values[0][0]||'',tool.number?.value??tool.secondary?.example??'');assert.equal(typeof result,'string',tool.id);assert.ok(result.length,tool.id)}});
+
+test('CSV accepts a leading UTF-8 BOM including before a quoted header',()=>{
+  assert.deepEqual(JSON.parse(t.csvToJson('\uFEFF"name",role\r\nAnne,dev')),[{name:'Anne',role:'dev'}]);
+  assert.deepEqual(JSON.parse(t.csvToJson('\uFEFFname\nA\uFEFFB')),[{name:'A\uFEFFB'}]);
+});
+test('both CSV directions reject unsupported delimiters',()=>{
+  assert.throws(()=>t.csvToJson('a|b\n1|2','|'),/Invalid delimiter/);
+  assert.throws(()=>t.jsonToCsv('[{"a":1}]','|'),/Invalid delimiter/);
+});

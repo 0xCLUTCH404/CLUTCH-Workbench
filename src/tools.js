@@ -7,8 +7,10 @@ export function base64Encode(text) { const bytes=encoder.encode(limit(text)); le
 export function base64Decode(text) { return decoder.decode(Uint8Array.from(atob(limit(text).replace(/\s/g,'')), c=>c.charCodeAt(0))); }
 function b64url(text) { if(!/^[A-Za-z0-9_-]+$/.test(text)) throw new Error('Invalid Base64URL segment.'); return base64Decode(text.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(text.length/4)*4,'=')); }
 export function inspectJwt(text) {const parts=limit(text).trim().split('.'); if(parts.length!==3)throw new Error('Expected three JWT segments.'); const header=JSON.parse(b64url(parts[0])), payload=JSON.parse(b64url(parts[1])); if(!header||typeof header!=='object'||Array.isArray(header)||!payload||typeof payload!=='object'||Array.isArray(payload))throw new Error('JWT header and payload must be JSON objects.'); return pretty({warning:'Decoded only. Signature, issuer and validity have NOT been verified.',header,payload});}
+function validateDelimiter(delimiter){if(![',',';','\t'].includes(delimiter))throw new Error('Invalid delimiter.');}
 export function parseCsv(text, delimiter=',') {
-  limit(text); if(![',',';','\t'].includes(delimiter))throw new Error('Invalid delimiter.');
+  limit(text); validateDelimiter(delimiter);
+  if(text.startsWith('\uFEFF'))text=text.slice(1);
   const rows=[]; let row=[], field='', quoted=false, closed=false;
   const push=()=>{row.push(field);field='';closed=false;};const end=()=>{push();rows.push(row);row=[];};
   for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++;}else{quoted=false;closed=true;}}else field+=c;continue;}
@@ -18,7 +20,7 @@ export function parseCsv(text, delimiter=',') {
   if(quoted)throw new Error('Unclosed quoted field.'); if(row.length||field||closed)end(); return rows;
 }
 export function csvToJson(text,delimiter=','){const [heads,...rows]=parseCsv(text,delimiter);if(!heads?.length||heads.some(x=>!x.trim())||new Set(heads).size!==heads.length)throw new Error('CSV needs unique, nonempty column headers.');return pretty(rows.map((row,i)=>{if(row.length!==heads.length)throw new Error(`Row ${i+2} has ${row.length} fields; expected ${heads.length}.`);return Object.fromEntries(heads.map((h,j)=>[h,row[j]]));}));}
-export function jsonToCsv(text,delimiter=','){const rows=JSON.parse(limit(text));if(!Array.isArray(rows)||!rows.every(r=>r&&typeof r==='object'&&!Array.isArray(r)))throw new Error('Expected a JSON array of objects.');const headings=[...new Set(rows.flatMap(r=>Object.keys(r)))];const cell=x=>{let s=x===null||x===undefined?'':typeof x==='object'?JSON.stringify(x):String(x);if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};return [headings.map(cell).join(delimiter),...rows.map(r=>headings.map(h=>cell(Object.hasOwn(r,h)?r[h]:null)).join(delimiter))].join('\r\n');}
+export function jsonToCsv(text,delimiter=','){validateDelimiter(delimiter);const rows=JSON.parse(limit(text));if(!Array.isArray(rows)||!rows.every(r=>r&&typeof r==='object'&&!Array.isArray(r)))throw new Error('Expected a JSON array of objects.');const headings=[...new Set(rows.flatMap(r=>Object.keys(r)))];const cell=x=>{let s=x===null||x===undefined?'':typeof x==='object'?JSON.stringify(x):String(x);if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};return [headings.map(cell).join(delimiter),...rows.map(r=>headings.map(h=>cell(Object.hasOwn(r,h)?r[h]:null)).join(delimiter))].join('\r\n');}
 export async function hashText(text,algorithm='SHA-256'){const bytes=await crypto.subtle.digest(algorithm,encoder.encode(limit(text)));return Array.from(new Uint8Array(bytes), x=>x.toString(16).padStart(2,'0')).join('');}
 export async function hashBytes(bytes,algorithm='SHA-256'){if(bytes.byteLength>50*1024*1024)throw new Error('File limit is 50 MiB.');return Array.from(new Uint8Array(await crypto.subtle.digest(algorithm,bytes)),x=>x.toString(16).padStart(2,'0')).join('');}
 function randomIndex(n){const range=2**32-(2**32%n), arr=new Uint32Array(1);do{crypto.getRandomValues(arr);}while(arr[0]>=range);return arr[0]%n;}
