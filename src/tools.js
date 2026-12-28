@@ -32,7 +32,32 @@ export function redact(text){return limit(text).replace(/\b[A-Z0-9._%+-]+@[A-Z0-
 export function textStats(text){limit(text);return pretty({characters:[...text].length,utf8_bytes:encoder.encode(text).length,words:text.trim()?text.trim().split(/\s+/u).length:0,lines:text?text.split(/\r\n|\r|\n/).length:0,reading_minutes_at_200_wpm:Number(((text.trim()?text.trim().split(/\s+/u).length:0)/200).toFixed(2))});}
 export function changeCase(text,mode='lower'){limit(text);if(mode==='lower')return text.toLowerCase();if(mode==='upper')return text.toUpperCase();const words=text.replace(/([a-z0-9])([A-Z])/g,'$1 $2').trim().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w=>w.toLowerCase());if(mode==='snake')return words.join('_');if(mode==='kebab')return words.join('-');if(mode==='camel')return words.map((w,i)=>i?w[0].toUpperCase()+w.slice(1):w).join('');throw new Error('Unknown case.');}
 export function diffText(a,b){const x=limit(a).split(/\r?\n/),y=limit(b).split(/\r?\n/);if(x.length*y.length>250_000)throw new Error('Diff limited to 250,000 line pairs.');const dp=Array.from({length:x.length+1},()=>new Uint32Array(y.length+1));for(let i=x.length-1;i>=0;i--)for(let j=y.length-1;j>=0;j--)dp[i][j]=x[i]===y[j]?1+dp[i+1][j+1]:Math.max(dp[i+1][j],dp[i][j+1]);let i=0,j=0;const out=[];while(i<x.length||j<y.length){if(i<x.length&&j<y.length&&x[i]===y[j]){out.push('  '+x[i]);i++;j++;}else if(j===y.length||(i<x.length&&dp[i+1][j]>=dp[i][j+1]))out.push('- '+x[i++]);else out.push('+ '+y[j++]);}return out.join('\n');}
-export function colorConvert(text){let t=limit(text).trim(),r,g,b;const hex=t.match(/^#?([\da-f]{3}|[\da-f]{6})$/i),rgb=t.match(/^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i);if(hex){let h=hex[1];if(h.length===3)h=[...h].map(c=>c+c).join('');[r,g,b]=h.match(/../g).map(x=>parseInt(x,16));}else if(rgb){[r,g,b]=rgb.slice(1).map(Number);if([r,g,b].some(x=>x>255))throw new Error('RGB values must be 0–255.');}else throw new Error('Enter #RGB, #RRGGBB or rgb(r, g, b).');const [R,G,B]=[r,g,b].map(x=>x/255);const hi=Math.max(R,G,B),lo=Math.min(R,G,B),d=hi-lo,l=(hi+lo)/2;let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));h=hi===R?((G-B)/d+6)%6:hi===G?(B-R)/d+2:(R-G)/d+4;h*=60;}return pretty({hex:'#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join(''),rgb:`rgb(${r}, ${g}, ${b})`,hsl:`hsl(${Math.round(h)}, ${Math.round(s*100)}%, ${Math.round(l*100)}%)`});}
+export function colorConvert(text){
+  const t=limit(text).trim();
+  let r,g,b;
+  const hex=t.match(/^#?([\da-f]{3}|[\da-f]{6})$/i);
+  const rgb=t.match(/^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i);
+  const hsl=t.match(/^hsl\(\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))(?:deg)?\s*,\s*(\d+(?:\.\d+)?)%\s*,\s*(\d+(?:\.\d+)?)%\s*\)$/i);
+  if(hex){
+    let h=hex[1];if(h.length===3)h=[...h].map(c=>c+c).join('');
+    [r,g,b]=h.match(/../g).map(x=>parseInt(x,16));
+  }else if(rgb){
+    [r,g,b]=rgb.slice(1).map(Number);
+    if([r,g,b].some(x=>x>255))throw new Error('RGB values must be 0–255.');
+  }else if(hsl){
+    const [h,s,l]=hsl.slice(1).map(Number);
+    if(!Number.isFinite(h)||s>100||l>100)throw new Error('HSL saturation and lightness must be 0–100%.');
+    const hue=((h%360)+360)%360; const sat=s/100, light=l/100;
+    const a=sat*Math.min(light,1-light);
+    const channel=n=>{const k=(n+hue/30)%12;return Math.round(255*(light-a*Math.max(-1,Math.min(k-3,9-k,1))));};
+    [r,g,b]=[channel(0),channel(8),channel(4)];
+  }else throw new Error('Enter #RGB, #RRGGBB, rgb(r, g, b) or hsl(h, s%, l%).');
+  const [R,G,B]=[r,g,b].map(x=>x/255);
+  const hi=Math.max(R,G,B),lo=Math.min(R,G,B),d=hi-lo,l=(hi+lo)/2;
+  let h=0,s=0;
+  if(d){s=d/(1-Math.abs(2*l-1));h=hi===R?((G-B)/d+6)%6:hi===G?(B-R)/d+2:(R-G)/d+4;h*=60;}
+  return pretty({hex:'#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join(''),rgb:`rgb(${r}, ${g}, ${b})`,hsl:`hsl(${Math.round(h)}, ${Math.round(s*100)}%, ${Math.round(l*100)}%)`});
+}
 export function escapeHtml(text,mode='encode'){limit(text);const chars={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};return mode==='encode'?text.replace(/[&<>"']/g,c=>chars[c]):text.replace(/&(amp|lt|gt|quot|#39);/g,m=>Object.keys(chars).find(k=>chars[k]===m));}
 export function hexConvert(text,mode='encode'){limit(text);if(mode==='encode')return Array.from(encoder.encode(text),b=>b.toString(16).padStart(2,'0')).join(' ');const h=text.replace(/\s+/g,'');if(h.length%2||!/^[a-f0-9]*$/i.test(h))throw new Error('Enter complete hexadecimal bytes.');return decoder.decode(Uint8Array.from(h.match(/../g)||[],x=>parseInt(x,16)));}
 export function uniqueLines(text,mode='unique'){const a=limit(text).split(/\r?\n/);if(mode==='sort')return a.sort((x,y)=>x.localeCompare(y)).join('\n');if(mode==='nonempty')return a.filter(x=>x.trim()).join('\n');return [...new Set(a)].join('\n');}

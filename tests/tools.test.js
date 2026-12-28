@@ -38,3 +38,11 @@ test('both CSV directions reject unsupported delimiters',()=>{
   assert.throws(()=>t.csvToJson('a|b\n1|2','|'),/Invalid delimiter/);
   assert.throws(()=>t.jsonToCsv('[{"a":1}]','|'),/Invalid delimiter/);
 });
+
+test('HSL input converts to RGB and HEX, including wrapped hue',()=>{
+  assert.equal(JSON.parse(t.colorConvert('hsl(240, 100%, 50%)')).hex,'#0000ff');
+  assert.equal(JSON.parse(t.colorConvert('hsl(-120deg, 100%, 50%)')).rgb,'rgb(0, 0, 255)');
+  assert.equal(JSON.parse(t.colorConvert('hsl(720, 0%, 50%)')).hex,'#808080');
+  assert.throws(()=>t.colorConvert('hsl(0, 101%, 50%)'),/HSL/);
+  assert.throws(()=>t.colorConvert('hsl(0, 100%, -1%)'));
+});
