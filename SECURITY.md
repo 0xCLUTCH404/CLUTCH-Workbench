@@ -1,0 +1,19 @@
+# Security policy
+
+## Supported versions
+
+The latest main branch and current 0.1.x release receive best-effort fixes.
+
+## Reporting vulnerabilities
+
+Use GitHub's private vulnerability reporting if enabled. If it is unavailable, contact the maintainer privately through the contact details on the profile. Do not post passwords, tokens, private data, or exploitable details in public issues. Include a minimal synthetic reproduction, environment, impact, and suggested remediation.
+
+## Threat assumptions
+
+Workbench is not a security boundary against malicious browser extensions, compromised devices or altered hosted source code. For sensitive workflows, audit and serve a trusted local copy. The app does not intentionally transmit tool inputs or outputs; the web host still observes standard requests for static assets. Preferences and tool identifiers are stored locally. Clipboard and export are explicit user actions.
+
+The masker is not a data-loss prevention system and JWT inspection is not validation. Regex work is isolated and bounded. File and text input sizes are capped. Output is displayed as text, not executable markup.
+
+## Secure deployment
+
+Serve over HTTPS or loopback. Keep the content security policy, avoid adding external telemetry/scripts, and review all code changes. Bump the service-worker cache version when app assets change. Use a separate origin from unrelated applications where possible.
