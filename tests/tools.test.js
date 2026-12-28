@@ -54,3 +54,10 @@ test('timestamp input unit can be selected explicitly',()=>{
   assert.throws(()=>t.timestamp('2026-01-01','seconds'),/numeric/);
   assert.throws(()=>t.timestamp('1','invalid'),/Unknown/);
 });
+
+test('HTML entity decoder handles valid numeric Unicode and common named entities once',()=>{
+  assert.equal(t.escapeHtml('&#65; &#x1F30D; &apos;&nbsp;','decode'),"A 🌍 '\u00A0");
+  assert.equal(t.escapeHtml('&amp;lt;','decode'),'&lt;');
+  assert.equal(t.escapeHtml('&#0; &#xD800; &#1114112; &unknown;','decode'),'&#0; &#xD800; &#1114112; &unknown;');
+  assert.throws(()=>t.escapeHtml('a','invalid'));
+});

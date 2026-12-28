@@ -69,7 +69,20 @@ export function colorConvert(text){
   if(d){s=d/(1-Math.abs(2*l-1));h=hi===R?((G-B)/d+6)%6:hi===G?(B-R)/d+2:(R-G)/d+4;h*=60;}
   return pretty({hex:'#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join(''),rgb:`rgb(${r}, ${g}, ${b})`,hsl:`hsl(${Math.round(h)}, ${Math.round(s*100)}%, ${Math.round(l*100)}%)`});
 }
-export function escapeHtml(text,mode='encode'){limit(text);const chars={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};return mode==='encode'?text.replace(/[&<>"']/g,c=>chars[c]):text.replace(/&(amp|lt|gt|quot|#39);/g,m=>Object.keys(chars).find(k=>chars[k]===m));}
+export function escapeHtml(text,mode='encode'){
+  limit(text);
+  const chars={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+  if(mode==='encode')return text.replace(/[&<>"']/g,c=>chars[c]);
+  if(mode!=='decode')throw new Error('Unknown HTML entity mode.');
+  const named={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:'\u00A0'};
+  return text.replace(/&(amp|lt|gt|quot|apos|nbsp|#\d+|#[xX][0-9a-fA-F]+);/g,(entity,name)=>{
+    if(!name.startsWith('#'))return named[name];
+    const hex=/^#[xX]/.test(name);
+    const code=Number.parseInt(name.slice(hex?2:1),hex?16:10);
+    if(!Number.isInteger(code)||code===0||code>0x10FFFF||(code>=0xD800&&code<=0xDFFF))return entity;
+    return String.fromCodePoint(code);
+  });
+}
 export function hexConvert(text,mode='encode'){limit(text);if(mode==='encode')return Array.from(encoder.encode(text),b=>b.toString(16).padStart(2,'0')).join(' ');const h=text.replace(/\s+/g,'');if(h.length%2||!/^[a-f0-9]*$/i.test(h))throw new Error('Enter complete hexadecimal bytes.');return decoder.decode(Uint8Array.from(h.match(/../g)||[],x=>parseInt(x,16)));}
 export function uniqueLines(text,mode='unique'){const a=limit(text).split(/\r?\n/);if(mode==='sort')return a.sort((x,y)=>x.localeCompare(y)).join('\n');if(mode==='nonempty')return a.filter(x=>x.trim()).join('\n');return [...new Set(a)].join('\n');}
 export function units(text,conversion='m-km'){const raw=limit(text).trim();const n=Number(raw);if(!raw||!Number.isFinite(n))throw new Error('Enter a finite number.');const f={'m-km':x=>x/1000,'km-mi':x=>x/1.609344,'mi-km':x=>x*1.609344,'c-f':x=>x*9/5+32,'f-c':x=>(x-32)*5/9,'mb-mib':x=>x*1e6/1048576,'mib-mb':x=>x*1048576/1e6,'kg-lb':x=>x/0.45359237,'lb-kg':x=>x*0.45359237};if(!f[conversion])throw new Error('Unknown unit conversion.');const result=f[conversion](n);if(!Number.isFinite(result))throw new Error('Result is outside the supported range.');return String(Number(result.toPrecision(12)));}
