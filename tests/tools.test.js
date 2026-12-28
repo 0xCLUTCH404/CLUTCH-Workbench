@@ -46,3 +46,11 @@ test('HSL input converts to RGB and HEX, including wrapped hue',()=>{
   assert.throws(()=>t.colorConvert('hsl(0, 101%, 50%)'),/HSL/);
   assert.throws(()=>t.colorConvert('hsl(0, 100%, -1%)'));
 });
+
+test('timestamp input unit can be selected explicitly',()=>{
+  assert.equal(JSON.parse(t.timestamp('1000','milliseconds')).iso,'1970-01-01T00:00:01.000Z');
+  assert.equal(JSON.parse(t.timestamp('1000','seconds')).iso,'1970-01-01T00:16:40.000Z');
+  assert.equal(JSON.parse(t.timestamp('-1','milliseconds')).unix_seconds,-1);
+  assert.throws(()=>t.timestamp('2026-01-01','seconds'),/numeric/);
+  assert.throws(()=>t.timestamp('1','invalid'),/Unknown/);
+});

@@ -26,7 +26,18 @@ export async function hashBytes(bytes,algorithm='SHA-256'){if(bytes.byteLength>5
 function randomIndex(n){const range=2**32-(2**32%n), arr=new Uint32Array(1);do{crypto.getRandomValues(arr);}while(arr[0]>=range);return arr[0]%n;}
 export function password(length=24,mode='all'){length=Number(length);if(!Number.isInteger(length)||length<12||length>128)throw new Error('Choose a length from 12 to 128.');const sets={all:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-+=?',alnum:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'};const alphabet=sets[mode];if(!alphabet)throw new Error('Unknown character set.');return Array.from({length},()=>alphabet[randomIndex(alphabet.length)]).join('');}
 export function generateUuids(n=5){n=Number(n);if(!Number.isInteger(n)||n<1||n>100)throw new Error('Choose 1–100 UUIDs.');return Array.from({length:n},()=>crypto.randomUUID()).join('\n');}
-export function timestamp(text){const raw=limit(text).trim();if(!raw)throw new Error('Enter an ISO date or Unix timestamp.');const numeric=/^-?\d+(?:\.\d+)?$/.test(raw);const v=numeric?Number(raw):0;const date=numeric?new Date(Math.abs(v)<1e11?v*1000:v):new Date(raw);if(!Number.isFinite(date.getTime()))throw new Error('Invalid date or timestamp.');return pretty({iso:date.toISOString(),unix_seconds:Math.trunc(date.getTime()/1000),unix_milliseconds:date.getTime(),utc:date.toUTCString()});}
+export function timestamp(text,mode='auto'){
+  const raw=limit(text).trim();
+  if(!raw)throw new Error('Enter an ISO date or Unix timestamp.');
+  const numeric=/^-?\d+(?:\.\d+)?$/.test(raw);
+  if(!['auto','seconds','milliseconds'].includes(mode))throw new Error('Unknown timestamp mode.');
+  if(mode!=='auto'&&!numeric)throw new Error('Enter a numeric Unix timestamp.');
+  const v=numeric?Number(raw):0;
+  const seconds=mode==='seconds'||(mode==='auto'&&Math.abs(v)<1e11);
+  const date=numeric?new Date(seconds?v*1000:v):new Date(raw);
+  if(!Number.isFinite(date.getTime()))throw new Error('Invalid date or timestamp.');
+  return pretty({iso:date.toISOString(),unix_seconds:Math.floor(date.getTime()/1000),unix_milliseconds:date.getTime(),utc:date.toUTCString()});
+}
 export function inspectUrl(text){const u=new URL(limit(text).trim());if(!['http:','https:'].includes(u.protocol))throw new Error('Enter an HTTP or HTTPS URL.');const pairs=[...u.searchParams.entries()];return pretty({origin:u.origin,scheme:u.protocol,hostname:u.hostname,port:u.port||'(default)',pathname:u.pathname,parameters:pairs,fragment:u.hash,credentials_present:!!(u.username||u.password),note:'Parsed locally; no network request was performed.'});}
 export function redact(text){return limit(text).replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,'[EMAIL]').replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g,m=>m.split('.').every(x=>Number(x)<=255)?'[IP]':m).replace(/\b(?:ghp_|github_pat_|sk-)[A-Za-z0-9_-]{12,}\b/g,'[TOKEN]').replace(/(?:\+\d{1,3}[ .-]?)?(?:\(\d{2,4}\)|\d{2,4})(?:[ .-]\d{2,4}){2,4}\b/g,'[PHONE?]');}
 export function textStats(text){limit(text);return pretty({characters:[...text].length,utf8_bytes:encoder.encode(text).length,words:text.trim()?text.trim().split(/\s+/u).length:0,lines:text?text.split(/\r\n|\r|\n/).length:0,reading_minutes_at_200_wpm:Number(((text.trim()?text.trim().split(/\s+/u).length:0)/200).toFixed(2))});}
@@ -82,7 +93,7 @@ export const tools=[
 {id:'base64',name:'Base64 converter',category:'convert',description:'Encode and decode UTF-8 text.',example:'Bonjour, monde! 🌍',option:opt('Mode',[['encode','Encode'],['decode','Decode']]),run:(x,o)=>o==='encode'?base64Encode(x):base64Decode(x)},
 {id:'urlcode',name:'URL encoder',category:'convert',description:'Escape and unescape URI components.',example:'hello world + café',option:opt('Mode',[['encode','Encode component'],['decode','Decode component']]),run:(x,o)=>o==='encode'?encodeURIComponent(limit(x)):decodeURIComponent(limit(x))},
 {id:'hex',name:'Hex converter',category:'convert',description:'Convert UTF-8 strings to hex bytes and back.',example:'CLUTCH',option:opt('Mode',[['encode','Encode'],['decode','Decode']]),run:hexConvert},
-{id:'timestamp',name:'Timestamp converter',category:'convert',description:'Convert ISO dates and Unix seconds or milliseconds.',example:'2026-01-01T00:00:00Z',run:timestamp},
+{id:'timestamp',name:'Timestamp converter',category:'convert',description:'Convert ISO dates and Unix seconds or milliseconds.',example:'2026-01-01T00:00:00Z',examples:{seconds:'1767225600',milliseconds:'1767225600000'},option:opt('Input unit',[['auto','Auto / ISO date'],['seconds','Unix seconds'],['milliseconds','Unix milliseconds']]),run:timestamp},
 {id:'color',name:'Color converter',category:'convert',description:'Translate colors between HEX, RGB and HSL.',example:'#ff3e47',run:colorConvert},
 {id:'html',name:'HTML entities',category:'convert',description:'Escape or decode common HTML entities.',example:'<h1>Hello & welcome</h1>',option:opt('Mode',[['encode','Escape'],['decode','Unescape']]),run:escapeHtml},
 {id:'units',name:'Unit converter',category:'convert',description:'Convert distances, temperatures, data sizes and weight.',example:'100',option:opt('Conversion',[['m-km','Meters → kilometers'],['km-mi','Kilometers → miles'],['mi-km','Miles → kilometers'],['c-f','Celsius → Fahrenheit'],['f-c','Fahrenheit → Celsius'],['mb-mib','MB → MiB'],['mib-mb','MiB → MB'],['kg-lb','Kilograms → pounds'],['lb-kg','Pounds → kilograms']]),run:units},
