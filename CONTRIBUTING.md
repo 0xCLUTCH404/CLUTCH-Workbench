@@ -2,6 +2,8 @@
 
 Thank you for helping improve Workbench. Useful fixes, accessible UI improvements, translations and tested new utilities are welcome.
 
+Have an idea but don't want to write code? [Request a new tool](https://github.com/0xCLUTCH404/CLUTCH-Workbench/issues/new?template=feature.md). Community requests help prioritize future utilities; please include a concrete use case and synthetic examples.
+
 1. Search open issues and PRs before starting; discuss large changes first.
 2. Fork and create a topic branch.
 3. Keep changes focused. Add tests for changed behavior.

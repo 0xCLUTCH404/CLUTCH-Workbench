@@ -1,11 +1,24 @@
 ---
 name: Tool or feature idea
-about: Suggest a useful local-first improvement
+about: Request a new local-first tool or suggest an improvement
+title: "[Tool request] "
 ---
-## Problem
+## What would you like to see?
 
-## Proposed solution
+<!-- Name the tool or describe the new capability. -->
+
+## What problem would it solve?
+
+<!-- Explain your everyday use case and who would benefit. -->
+
+## Example input and expected output
+
+<!-- Use fictional data only. Do not share passwords, secrets, tokens or personal information. -->
 
 ## Privacy and local computation
 
-## Example and validation
+<!-- Can the tool work entirely in the browser without sending input to a server? -->
+
+## Additional context
+
+<!-- Optional: alternatives, screenshots or accessibility considerations. -->

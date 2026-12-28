@@ -2,6 +2,20 @@
 
 Une boîte à outils locale et gratuite pour les développeurs, étudiants, professionnels et internautes. 21 outils : JSON, CSV, comparaison de texte, hachage SHA, mots de passe, UUID, inspection de JWT et d'URL, masquage de données, conversions et expressions régulières.
 
+## Aperçu
+
+[![Interface de Workbench 0.1.2](../assets/screenshots/overview.webp)](https://0xclutch404.github.io/CLUTCH-Workbench/)
+
+[Voir les captures du catalogue complet](../README.md#preview).
+
+## Proposer un outil
+
+**Il te manque un outil ? Propose-le !** Je peux ajouter de nouvelles fonctionnalités en fonction des demandes de la communauté, de leur faisabilité et du respect de la confidentialité locale.
+
+[**Proposer un nouvel outil →**](https://github.com/0xCLUTCH404/CLUTCH-Workbench/issues/new?template=feature.md)
+
+Décris ton besoin et donne un exemple de résultat attendu avec des données fictives. Il n'est pas nécessaire de savoir coder.
+
 ## Démarrage
 
 [Ouvrir Workbench en ligne](https://0xclutch404.github.io/CLUTCH-Workbench/) — aucune installation requise. L’interface utilise une nouvelle identité CLUTCH et des illustrations dédiées à chacun des 21 outils.

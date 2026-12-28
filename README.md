@@ -4,15 +4,33 @@
   <p><strong>Your data. Your rules.</strong></p>
   <p>A private, local-first workspace for everyday digital tasks. Twenty-one utilities, no API keys, no account, no runtime dependencies.</p>
   <p><strong><a href="https://0xclutch404.github.io/CLUTCH-Workbench/">Launch Workbench ↗</a></strong> · <a href="https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases">Releases</a></p>
-  <p><a href="#quick-start">Quick start</a> · <a href="#tools">Explore tools</a> · <a href="CONTRIBUTING.md">Contribute</a> · <a href="docs/README.fr.md">Français</a></p>
+  <p><a href="#quick-start">Quick start</a> · <a href="#tools">Explore tools</a> · <a href="https://github.com/0xCLUTCH404/CLUTCH-Workbench/issues/new?template=feature.md">Request a tool</a> · <a href="CONTRIBUTING.md">Contribute</a> · <a href="docs/README.fr.md">Français</a></p>
   <p><a href="https://github.com/0xCLUTCH404/CLUTCH-Workbench/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/0xCLUTCH404/CLUTCH-Workbench/actions/workflows/ci.yml/badge.svg"></a> <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-ff3d4d"></a> <img alt="Local-first" src="https://img.shields.io/badge/privacy-local--first-16161a"></p>
 </div>
 
-## A unified visual identity
+## Preview
+
+<a href="https://0xclutch404.github.io/CLUTCH-Workbench/"><img src="assets/screenshots/overview.webp" alt="Workbench 0.1.2 dashboard with local-first utilities and custom CLUTCH artwork"></a>
+
+<details>
+<summary>Explore all 21 tools and their custom icons</summary>
+
+<p><img src="assets/screenshots/tools-catalog.webp" alt="Workbench tool catalog: data formatting, privacy and security"></p>
+<p><img src="assets/screenshots/tools-catalog-more.webp" alt="Workbench tool catalog: text utilities and converters"></p>
 
 The CLUTCH mascot meets a modular workbench: custom red, white and graphite artwork for every tool and category.
 
 <img src="assets/icon-gallery.webp" alt="All 21 Workbench tool illustrations and four category illustrations" width="640">
+
+</details>
+
+## Community-driven toolkit
+
+**Missing a tool you use every day? Tell me what you need.** Workbench grows with community feedback. I review requests and can add new utilities based on demand, feasibility and the local-first privacy goals of the project.
+
+[**Request a new tool →**](https://github.com/0xCLUTCH404/CLUTCH-Workbench/issues/new?template=feature.md)
+
+Describe the task, why it matters and an example of the expected result using synthetic data. You don't need to write code to suggest an improvement.
 
 ## Why Workbench?
 
