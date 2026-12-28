@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { tools, categories } from '../src/tools.js';
 import { toolIconIds,categoryIconIds,iconFiles,iconPath } from '../src/icons.js';
+const {version}=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 
 test('every tool and category has exactly one local artwork asset', () => {
   assert.deepEqual(new Set(toolIconIds),new Set(tools.map(t=>t.id)));
@@ -22,7 +23,7 @@ test('each custom icon is a distinct valid WebP asset and is precached', async (
     return data.toString('base64');
   }));
   assert.equal(new Set(bytes).size,25);
-  assert.ok(sw.includes("'./src/icons.js?v=0.1.2'"));
+  assert.ok(sw.includes("'./src/icons.js?v="+version+"'"));
 });
 
 test('both app icon sizes contain valid PNG data',async()=>{
@@ -38,12 +39,15 @@ test('versioned application resources match the offline precache', async () => {
   const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
   const js=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
   const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
+  assert.ok(sw.includes('clutch-workbench-v'+version));
+  assert.ok(js.includes('./sw.js?v='+version));
+  assert.ok(html.includes('WORKBENCH / '+version));
   for(const path of ['styles.css','src/app.js','manifest.webmanifest','icon.png','icon-192.png']){
-    assert.ok(html.includes(path+'?v=0.1.2'),path);
-    assert.ok(sw.includes("'./"+path+"?v=0.1.2'"),path);
+    assert.ok(html.includes(path+'?v='+version),path);
+    assert.ok(sw.includes("'./"+path+"?v="+version+"'"),path);
   }
   for(const path of ['tools.js','icons.js','regex-worker.js']){
-    assert.ok(js.includes('./'+path+'?v=0.1.2'),path);
-    assert.ok(sw.includes("'./src/"+path+"?v=0.1.2'"),path);
+    assert.ok(js.includes('./'+path+'?v='+version),path);
+    assert.ok(sw.includes("'./src/"+path+"?v="+version+"'"),path);
   }
 });

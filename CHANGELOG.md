@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3 — 2026-12-28
+
+- Import CSV with a leading UTF-8 BOM and reject unsupported delimiters in both directions.
+- Accept HSL input in the color converter with hue wrapping and range validation.
+- Choose Unix seconds or milliseconds explicitly; correct pre-epoch integer seconds.
+- Decode common named and valid numeric HTML entities as plain text in a single pass.
+- Refresh the PWA cache and align version checks with package metadata.
+
 ## 0.1.2 — 2026-12-28
 
 - Versioned application URLs and refreshed service worker installation to prevent stale scripts or icon files after deployment.

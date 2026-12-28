@@ -29,3 +29,35 @@ test('unit conversion',()=>{assert.equal(t.units('100','c-f'),'212');assert.thro
 test('text counters Unicode',()=>assert.deepEqual(JSON.parse(t.textStats('a 🌍')),{characters:3,utf8_bytes:6,words:2,lines:1,reading_minutes_at_200_wpm:0.01}));
 test('limits reject oversized text',()=>assert.throws(()=>t.limit('x'.repeat(250001))));
 test('all synchronous/async tools execute with example inputs',async()=>{for(const tool of t.tools.filter(x=>!x.worker)){const result=await tool.run(tool.example||'',tool.option?.values[0][0]||'',tool.number?.value??tool.secondary?.example??'');assert.equal(typeof result,'string',tool.id);assert.ok(result.length,tool.id)}});
+
+test('CSV accepts a leading UTF-8 BOM including before a quoted header',()=>{
+  assert.deepEqual(JSON.parse(t.csvToJson('\uFEFF"name",role\r\nAnne,dev')),[{name:'Anne',role:'dev'}]);
+  assert.deepEqual(JSON.parse(t.csvToJson('\uFEFFname\nA\uFEFFB')),[{name:'A\uFEFFB'}]);
+});
+test('both CSV directions reject unsupported delimiters',()=>{
+  assert.throws(()=>t.csvToJson('a|b\n1|2','|'),/Invalid delimiter/);
+  assert.throws(()=>t.jsonToCsv('[{"a":1}]','|'),/Invalid delimiter/);
+});
+
+test('HSL input converts to RGB and HEX, including wrapped hue',()=>{
+  assert.equal(JSON.parse(t.colorConvert('hsl(240, 100%, 50%)')).hex,'#0000ff');
+  assert.equal(JSON.parse(t.colorConvert('hsl(-120deg, 100%, 50%)')).rgb,'rgb(0, 0, 255)');
+  assert.equal(JSON.parse(t.colorConvert('hsl(720, 0%, 50%)')).hex,'#808080');
+  assert.throws(()=>t.colorConvert('hsl(0, 101%, 50%)'),/HSL/);
+  assert.throws(()=>t.colorConvert('hsl(0, 100%, -1%)'));
+});
+
+test('timestamp input unit can be selected explicitly',()=>{
+  assert.equal(JSON.parse(t.timestamp('1000','milliseconds')).iso,'1970-01-01T00:00:01.000Z');
+  assert.equal(JSON.parse(t.timestamp('1000','seconds')).iso,'1970-01-01T00:16:40.000Z');
+  assert.equal(JSON.parse(t.timestamp('-1','milliseconds')).unix_seconds,-1);
+  assert.throws(()=>t.timestamp('2026-01-01','seconds'),/numeric/);
+  assert.throws(()=>t.timestamp('1','invalid'),/Unknown/);
+});
+
+test('HTML entity decoder handles valid numeric Unicode and common named entities once',()=>{
+  assert.equal(t.escapeHtml('&#65; &#x1F30D; &apos;&nbsp;','decode'),"A 🌍 '\u00A0");
+  assert.equal(t.escapeHtml('&amp;lt;','decode'),'&lt;');
+  assert.equal(t.escapeHtml('&#0; &#xD800; &#1114112; &unknown;','decode'),'&#0; &#xD800; &#1114112; &unknown;');
+  assert.throws(()=>t.escapeHtml('a','invalid'));
+});
