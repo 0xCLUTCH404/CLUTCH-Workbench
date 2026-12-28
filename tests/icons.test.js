@@ -22,7 +22,7 @@ test('each custom icon is a distinct valid WebP asset and is precached', async (
     return data.toString('base64');
   }));
   assert.equal(new Set(bytes).size,25);
-  assert.ok(sw.includes("'./src/icons.js'"));
+  assert.ok(sw.includes("'./src/icons.js?v=0.1.2'"));
 });
 
 test('both app icon sizes contain valid PNG data',async()=>{
@@ -31,5 +31,19 @@ test('both app icon sizes contain valid PNG data',async()=>{
     assert.equal(data.toString('hex',0,8),'89504e470d0a1a0a');
     assert.equal(data.readUInt32BE(16),size);
     assert.equal(data.readUInt32BE(20),size);
+  }
+});
+
+test('versioned application resources match the offline precache', async () => {
+  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const js=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
+  const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
+  for(const path of ['styles.css','src/app.js','manifest.webmanifest','icon.png','icon-192.png']){
+    assert.ok(html.includes(path+'?v=0.1.2'),path);
+    assert.ok(sw.includes("'./"+path+"?v=0.1.2'"),path);
+  }
+  for(const path of ['tools.js','icons.js','regex-worker.js']){
+    assert.ok(js.includes('./'+path+'?v=0.1.2'),path);
+    assert.ok(sw.includes("'./src/"+path+"?v=0.1.2'"),path);
   }
 });

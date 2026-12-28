@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 — 2026-12-28
+
+- Versioned application URLs and refreshed service worker installation to prevent stale scripts or icon files after deployment.
+- Regression test for matching versioned asset URLs in the offline cache.
+
 ## 0.1.1 — 2026-12-28
 
 - New CLUTCH mascot/workbench emblem, app icons and favicon.
