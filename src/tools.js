@@ -19,8 +19,37 @@ export function parseCsv(text, delimiter=',') {
   }
   if(quoted)throw new Error('Unclosed quoted field.'); if(row.length||field||closed)end(); return rows;
 }
-export function csvToJson(text,delimiter=','){const [heads,...rows]=parseCsv(text,delimiter);if(!heads?.length||heads.some(x=>!x.trim())||new Set(heads).size!==heads.length)throw new Error('CSV needs unique, nonempty column headers.');return pretty(rows.map((row,i)=>{if(row.length!==heads.length)throw new Error(`Row ${i+2} has ${row.length} fields; expected ${heads.length}.`);return Object.fromEntries(heads.map((h,j)=>[h,row[j]]));}));}
-export function jsonToCsv(text,delimiter=','){validateDelimiter(delimiter);const rows=JSON.parse(limit(text));if(!Array.isArray(rows)||!rows.every(r=>r&&typeof r==='object'&&!Array.isArray(r)))throw new Error('Expected a JSON array of objects.');const headings=[...new Set(rows.flatMap(r=>Object.keys(r)))];const cell=x=>{let s=x===null||x===undefined?'':typeof x==='object'?JSON.stringify(x):String(x);if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};return [headings.map(cell).join(delimiter),...rows.map(r=>headings.map(h=>cell(Object.hasOwn(r,h)?r[h]:null)).join(delimiter))].join('\r\n');}
+// Prevent a small sparse CSV/JSON input from expanding into an enormous table.
+const maxTableOutput = 1_000_000;
+function tableWriter() {
+  const parts=[]; let size=0;
+  return { add(part) { size+=part.length; if(size>maxTableOutput)throw new Error('Table output is limited to 1,000,000 characters.');parts.push(part); }, result:()=>parts.join('') };
+}
+export function csvToJson(text,delimiter=',') {
+  const [heads,...rows]=parseCsv(text,delimiter);
+  if(!heads?.length||heads.some(x=>!x.trim())||new Set(heads).size!==heads.length)throw new Error('CSV needs unique, nonempty column headers.');
+  if(!rows.length)return '[]';
+  const out=tableWriter();out.add('[\n');
+  for(const [i,row] of rows.entries()) {
+    if(row.length!==heads.length)throw new Error(`Row ${i+2} has ${row.length} fields; expected ${heads.length}.`);
+    if(i)out.add(',\n');
+    out.add(pretty(Object.fromEntries(heads.map((h,j)=>[h,row[j]]))).replace(/^/gm,'  '));
+  }
+  out.add('\n]');return out.result();
+}
+export function jsonToCsv(text,delimiter=',') {
+  validateDelimiter(delimiter);const rows=JSON.parse(limit(text));
+  if(!Array.isArray(rows)||!rows.every(r=>r&&typeof r==='object'&&!Array.isArray(r)))throw new Error('Expected a JSON array of objects.');
+  const headings=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+  const cell=x=>{let s=x===null||x===undefined?'':typeof x==='object'?JSON.stringify(x):String(x);if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+  const out=tableWriter();
+  out.add(headings.map(cell).join(delimiter));
+  for(const row of rows) {
+    out.add('\r\n');
+    for(const [i,h] of headings.entries()){if(i)out.add(delimiter);out.add(cell(Object.hasOwn(row,h)?row[h]:null));}
+  }
+  return out.result();
+}
 export async function hashText(text,algorithm='SHA-256'){const bytes=await crypto.subtle.digest(algorithm,encoder.encode(limit(text)));return Array.from(new Uint8Array(bytes), x=>x.toString(16).padStart(2,'0')).join('');}
 export async function hashBytes(bytes,algorithm='SHA-256'){if(bytes.byteLength>50*1024*1024)throw new Error('File limit is 50 MiB.');return Array.from(new Uint8Array(await crypto.subtle.digest(algorithm,bytes)),x=>x.toString(16).padStart(2,'0')).join('');}
 function randomIndex(n){const range=2**32-(2**32%n), arr=new Uint32Array(1);do{crypto.getRandomValues(arr);}while(arr[0]>=range);return arr[0]%n;}

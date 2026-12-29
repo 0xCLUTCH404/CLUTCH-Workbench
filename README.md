@@ -37,6 +37,7 @@ Describe the task, why it matters and an example of the expected result using sy
 Formatting JSON, inspecting links, converting text and masking personal data should not require uploading sensitive inputs to a third-party service. Workbench brings these everyday workflows into one fast, approachable interface that runs directly in your browser.
 
 - **21 utilities** in four categories, with copy, download, examples and chained transformations.
+- **Reusable workflows:** chain up to eight text transformations, load three built-in presets, and save five configurations locally.
 - **Private by design:** tools calculate locally; input/output contents are never written to local storage.
 - **Keyboard-friendly:** press Ctrl/Cmd + K to find a tool. Save favorites and see recently used tool names.
 - **Responsive interface:** black, white and crimson, light/dark mode and reduced-motion support.
@@ -81,28 +82,32 @@ npm test
 3. Choose Base64 converter in **Send result to** and click **Use output**.
 4. Copy or save the encoded result. Workbench does not retain the previous input.
 
+### Reusable workflows (v0.2.0)
+
+Open **Workflows** in the sidebar. Load a preset or assemble up to eight ordered steps from 17 compatible text tools, configure each step, and run the entire sequence. For example, choose **JSON fingerprint** to compact JSON and calculate its SHA-256 digest; or **Clean and sort lines** to remove blanks and duplicates before sorting. Copy or save the final text. Save up to five workflow configurations for later use; only approved tool IDs and predefined options are stored, never input or output. File hashing, generators, regex and two-input comparison remain separate tools. Each workflow input, intermediate and final result is limited to 250,000 characters.
+
 ### Important limitations
 
 - JWT decoding does **not** validate signatures, claims, issuers or expiration.
 - The sensitive-data masker is heuristic, not a guarantee of anonymization. Always manually review before sharing.
 - SHA hashing verifies integrity, not authenticity; use a trusted reference digest.
 - CSV export prefixes potentially formula-like text with an apostrophe to reduce spreadsheet formula risks; this changes such cell values deliberately.
-- Text inputs are limited to 250,000 characters, file hashes to 50 MiB, and regex evaluation has a worker timeout.
+- Text inputs are limited to 250,000 characters, CSV conversion output to 1,000,000 characters, file hashes to 50 MiB, and regex evaluation has a worker timeout.
 - Browser extensions, the host serving an altered version, clipboard history and downloaded files are outside Workbench's control.
 - The first visit requires connectivity. Offline availability depends on the browser retaining the app cache.
 
 ## Architecture & quality
 
-See [architecture](ARCHITECTURE.md), [security policy](SECURITY.md), [contributing guide](CONTRIBUTING.md), [changelog](CHANGELOG.md), and [usage guide](docs/USAGE.md). The CI runs the Node.js regression suite and source syntax checks. No external runtime libraries.
+See [architecture](ARCHITECTURE.md), [security policy](SECURITY.md), [contributing guide](CONTRIBUTING.md), [changelog](CHANGELOG.md), and [usage guide](docs/USAGE.md). The CI runs the Node.js regression suite, source syntax checks and a Chromium workflow smoke test. No external runtime libraries.
 
 ## Roadmap
 
 - [x] Local tool catalog and keyboard search
 - [x] Text-based workflows and local file hashing
 - [x] PWA manifest and offline shell caching
-- [ ] Browser integration tests in CI
+- [x] Browser integration smoke test in CI
 - [ ] Full French localization and community translations
-- [ ] Reusable, user-defined transformation sequences
+- [x] Reusable, user-defined transformation sequences
 - [ ] Local image metadata and resize tools
 
 ## Credits

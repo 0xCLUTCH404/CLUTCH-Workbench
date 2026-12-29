@@ -28,7 +28,11 @@ cd CLUTCH-Workbench
 npm start
 ```
 
-Ouvre http://localhost:4173 dans ton navigateur. Aucune inscription et aucune clé API. Les outils calculent localement. Les préférences (thème, favoris, identifiants des outils récents) sont conservées sur l'appareil, mais pas les données traitées.
+Ouvre http://localhost:4173 dans ton navigateur. Aucune inscription et aucune clé API. Les outils calculent localement. Les préférences (thème, favoris, identifiants des outils récents, configurations de workflows enregistrées) sont conservées sur l'appareil, mais pas les données traitées.
+
+## Nouveauté : Workflows (v0.2.0)
+
+Enchaîne jusqu'à huit transformations parmi 17 outils compatibles. Choisis l'un des trois modèles ou compose ton propre workflow : par exemple compacter du JSON puis calculer son empreinte SHA-256, ou supprimer les lignes vides, dédupliquer et trier un texte. Tu peux conserver jusqu'à cinq configurations localement, sans enregistrer les entrées ni les résultats. Chaque étape est limitée à 250 000 caractères. Les générateurs, le hachage de fichiers, les regex et la comparaison de deux textes restent disponibles séparément.
 
 L'interface est actuellement en anglais. Le masquage de données est une aide heuristique, pas une anonymisation garantie ; le décodage JWT ne vérifie pas la signature. Consulte le guide de sécurité avant d'utiliser des données sensibles.
 

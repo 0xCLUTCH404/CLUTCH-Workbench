@@ -40,13 +40,15 @@ test('versioned application resources match the offline precache', async () => {
   const js=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
   const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
   assert.ok(sw.includes('clutch-workbench-v'+version));
+  const workflows=await readFile(new URL('../src/workflows.js',import.meta.url),'utf8');
+  assert.ok(workflows.includes('./tools.js?v='+version));
   assert.ok(js.includes('./sw.js?v='+version));
   assert.ok(html.includes('WORKBENCH / '+version));
   for(const path of ['styles.css','src/app.js','manifest.webmanifest','icon.png','icon-192.png']){
     assert.ok(html.includes(path+'?v='+version),path);
     assert.ok(sw.includes("'./"+path+"?v="+version+"'"),path);
   }
-  for(const path of ['tools.js','icons.js','regex-worker.js']){
+  for(const path of ['tools.js','icons.js','regex-worker.js','workflows.js']){
     assert.ok(js.includes('./'+path+'?v='+version),path);
     assert.ok(sw.includes("'./src/"+path+"?v="+version+"'"),path);
   }

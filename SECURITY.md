@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The latest main branch and current 0.1.x release receive best-effort fixes.
+The latest main branch and current 0.2.x release receive best-effort fixes.
 
 ## Reporting vulnerabilities
 
@@ -10,9 +10,9 @@ Use GitHub's private vulnerability reporting if enabled. If it is unavailable, c
 
 ## Threat assumptions
 
-Workbench is not a security boundary against malicious browser extensions, compromised devices or altered hosted source code. For sensitive workflows, audit and serve a trusted local copy. The app does not intentionally transmit tool inputs or outputs; the web host still observes standard requests for static assets. Preferences and tool identifiers are stored locally. Clipboard and export are explicit user actions.
+Workbench is not a security boundary against malicious browser extensions, compromised devices or altered hosted source code. For sensitive workflows, audit and serve a trusted local copy. The app does not intentionally transmit tool inputs or outputs; the web host still observes standard requests for static assets. Preferences and tool identifiers are stored locally. Saved workflow configurations contain only allowlisted tool identifiers and predefined options; no input, output or custom expressions are saved. Clipboard and export are explicit user actions.
 
-The masker is not a data-loss prevention system and JWT inspection is not validation. Regex work is isolated and bounded. File and text input sizes are capped. Output is displayed as text, not executable markup.
+The masker is not a data-loss prevention system and JWT inspection is not validation. Regex work is isolated and bounded. File and text input sizes are capped. CSV conversion output and each workflow step output are bounded. Output is displayed as text, not executable markup.
 
 ## Secure deployment
 
