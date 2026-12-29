@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 import hashlib, json, os
 from pathlib import Path
 with sync_playwright() as p:
@@ -17,12 +17,12 @@ with sync_playwright() as p:
  imported={**recipe,'steps':[{'tool':'lines','option':'nonempty'},{'tool':'lines','option':'unique'},{'tool':'lines','option':'sort'}]}
  def import_recipe(value):
   page.locator('.recipe-exchange input[type=file]').set_input_files({'name':'recipe.json','mimeType':'application/json','buffer':json.dumps(value).encode()})
- import_recipe(imported);page.wait_for_function("document.querySelectorAll('.workflow-step').length===3")
+ import_recipe(imported);expect(page.locator(".workflow-step")).to_have_count(3)
  assert page.get_by_label('Final output',exact=True).input_value()==''
  assert json.loads(page.evaluate('localStorage.getItem("clutch:workflows")'))==[recipe['steps']]
- import_recipe({**recipe,'input':'PRIVATE'});page.wait_for_function("document.querySelector('#toast').textContent.includes('Unsupported recipe')")
+ import_recipe({**recipe,'input':'PRIVATE'});expect(page.locator("#toast")).to_contain_text("Unsupported recipe")
  assert page.locator('.workflow-step').count()==3
- import_recipe(recipe);page.wait_for_function("document.querySelectorAll('.workflow-step').length===2")
+ import_recipe(recipe);expect(page.locator(".workflow-step")).to_have_count(2)
  page.get_by_role('button',name='＋ Add step').click();assert page.locator('.workflow-step').count()==3
  page.get_by_role('button',name='Move step 3 up').click();assert page.locator('.workflow-step select').nth(2).input_value()=='base64'
  page.get_by_role('button',name='Remove step 2').click();assert page.locator('.workflow-step').count()==2
@@ -53,13 +53,13 @@ with sync_playwright() as p:
   crypto.subtle.digest=(...args)=>new Promise(resolve=>{window.finishDigest=()=>digest(...args).then(resolve)});
   window.restoreDigest=()=>{crypto.subtle.digest=digest};
  }""")
- page.get_by_role('button',name='Run tool').click();page.wait_for_function('typeof window.finishDigest==="function"')
+ page.get_by_role('button',name='Run tool').click();page.wait_for_function('() => typeof window.finishDigest==="function"')
  page.get_by_label('Input',exact=True).fill('changed during digest');page.evaluate('window.finishDigest()');page.evaluate('window.restoreDigest()')
  assert page.get_by_label('Output',exact=True).input_value()==''
  assert page.get_by_role('button',name='Run tool').is_enabled()
  page.evaluate("""() => {localStorage.setItem('clutch:favorites','{}');localStorage.setItem('clutch:recent','true')}""")
  page.goto(base+'/#workflows');page.reload();page.wait_for_selector('h1:text-is("Workflows")')
- page.evaluate('navigator.serviceWorker.ready');page.wait_for_function('navigator.serviceWorker.controller !== null');ctx.set_offline(True);page.reload();page.wait_for_selector('h1:text-is("Workflows")');page.get_by_role('button',name='Example',exact=True).click();page.get_by_role('button',name='Run workflow').click();page.wait_for_selector('.status.success')
+ page.evaluate('navigator.serviceWorker.ready');page.wait_for_function('() => navigator.serviceWorker.controller !== null');ctx.set_offline(True);page.reload();page.wait_for_selector('h1:text-is("Workflows")');page.get_by_role('button',name='Example',exact=True).click();page.get_by_role('button',name='Run workflow').click();page.wait_for_selector('.status.success')
  assert not errors,errors
  assert all('PRIVATE' not in url and not data for url,data in requests)
  assert not any('PRIVATE' in v for v in page.evaluate('Object.values(localStorage)'))
