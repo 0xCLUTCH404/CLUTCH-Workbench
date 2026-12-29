@@ -4,7 +4,7 @@ import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { iconFiles } from './src/icons.js';
 const root = fileURLToPath(new URL('.', import.meta.url));
-const publicFiles = new Set(['index.html','styles.css','src/app.js','src/tools.js','src/regex-worker.js','sw.js','manifest.webmanifest','icon.png','icon-192.png','src/icons.js',...iconFiles]);
+const publicFiles = new Set(['index.html','styles.css','src/app.js','src/tools.js','src/workflows.js','src/regex-worker.js','sw.js','manifest.webmanifest','icon.png','icon-192.png','src/icons.js',...iconFiles]);
 const mime = { '.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp' };
 const port = Number(process.env.PORT || 4173);
 createServer(async (req,res) => {

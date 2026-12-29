@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — 2026-12-29
+
+- New Workflows workspace: chain 17 text tools into sequences of up to eight steps, reorder steps and run locally in one action.
+- Three presets and up to five saved configurations, containing only allowlisted tool IDs and options.
+- Bounded CSV conversion output and per-step workflow results; metadata-only workflow errors and cancellation between steps.
+- Responsive workflow controls, offline cache integration, unit tests and Chromium smoke coverage.
+
 ## 0.1.3 — 2026-12-28
 
 - Import CSV with a leading UTF-8 BOM and reject unsupported delimiters in both directions.

@@ -61,3 +61,11 @@ test('HTML entity decoder handles valid numeric Unicode and common named entitie
   assert.equal(t.escapeHtml('&#0; &#xD800; &#1114112; &unknown;','decode'),'&#0; &#xD800; &#1114112; &unknown;');
   assert.throws(()=>t.escapeHtml('a','invalid'));
 });
+
+test('table conversions cap expansion without changing ordinary formatting',()=>{
+  assert.equal(t.csvToJson('name,note\nA,B'), '[\n  {\n    "name": "A",\n    "note": "B"\n  }\n]');
+  assert.equal(t.csvToJson('name'), '[]');
+  assert.throws(()=>t.csvToJson('h'.repeat(20000)+'\n'+'x\n'.repeat(100)),/Table output is limited/);
+  const sparse = [...Array.from({length:650},(_,i)=>({['column'+i]:i})),...Array.from({length:650},()=>({}))];
+  assert.throws(()=>t.jsonToCsv(JSON.stringify(sparse)),/Table output is limited/);
+});

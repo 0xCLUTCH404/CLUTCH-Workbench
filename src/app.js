@@ -1,9 +1,10 @@
-import { tools, categories, hashBytes } from './tools.js?v=0.1.3';
-import { iconPath } from './icons.js?v=0.1.3';
+import { tools, categories, hashBytes } from './tools.js?v=0.2.0';
+import { workflowTools, defaultStep, validateWorkflow, readSavedWorkflows, runWorkflow, presets, MAX_STEPS, MAX_SAVED } from './workflows.js?v=0.2.0';
+import { iconPath } from './icons.js?v=0.2.0';
 const $=s=>document.querySelector(s);
 const el=(tag,cls='',txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
 function artwork(id,cls='card-icon') {const box=el('div',cls),img=el('img');img.src=iconPath(id);img.alt='';img.width=192;img.height=192;img.decoding='async';box.setAttribute('aria-hidden','true');box.append(img);return box}
-function brandArtwork(){const img=el('img','brand-mark');img.src='icon-192.png?v=0.1.3';img.alt='';img.width=192;img.height=192;img.decoding='async';img.setAttribute('aria-hidden','true');return img}
+function brandArtwork(){const img=el('img','brand-mark');img.src='icon-192.png?v=0.2.0';img.alt='';img.width=192;img.height=192;img.decoding='async';img.setAttribute('aria-hidden','true');return img}
 const btn=(label,cls,fn)=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
 const getPref=(k,fallback)=>{try{return JSON.parse(localStorage.getItem('clutch:'+k))??fallback}catch{return fallback}};
 const savePref=(k,v)=>{try{localStorage.setItem('clutch:'+k,JSON.stringify(v))}catch{}};
@@ -18,12 +19,13 @@ function toast(message){$('#toast').textContent=message;$('#toast').classList.ad
 function toggleFavorite(id,b){if(favorites.delete(id)){toast('Removed from favorites')}else{favorites.add(id);toast('Added to favorites')}savePref('favorites',[...favorites]);if(getRoute()==='favorites'){render();return}b.classList.toggle('marked',favorites.has(id));b.textContent=favorites.has(id)?'★':'☆';b.setAttribute('aria-pressed',String(favorites.has(id)));renderNav()}
 function favoriteButton(id,cls='favorite'){const b=btn(favorites.has(id)?'★':'☆',cls+(favorites.has(id)?' marked':''),()=>toggleFavorite(id,b));b.setAttribute('aria-label','Favorite '+find(id).name);b.setAttribute('aria-pressed',String(favorites.has(id)));return b}
 function navItem(icon,label,route,count){const a=el('a','nav-item'+(getRoute()===route?' active':''));a.href='#'+route;if(getRoute()===route)a.setAttribute('aria-current','page');a.append(icon.startsWith('category-')?artwork(icon,'nav-artwork'):el('span','nav-icon',icon),el('span','',label));if(count!==undefined)a.append(el('span','nav-count',String(count)));return a}
-function renderNav(){$('#nav-primary').replaceChildren(navItem('⌂','Overview','home'),navItem('▦','All tools','all',tools.length),navItem('☆','Favorites','favorites',favorites.size),navItem('◷','Recently used','recent'));$('#nav-categories').replaceChildren(...categories.map(c=>navItem('category-'+c.id,c.label,c.id,tools.filter(t=>t.category===c.id).length)))}
+function renderNav(){$('#nav-primary').replaceChildren(navItem('⌂','Overview','home'),navItem('▦','All tools','all',tools.length),navItem('↳','Workflows','workflows'),navItem('☆','Favorites','favorites',favorites.size),navItem('◷','Recently used','recent'));$('#nav-categories').replaceChildren(...categories.map(c=>navItem('category-'+c.id,c.label,c.id,tools.filter(t=>t.category===c.id).length)))}
 function card(t){const c=el('article','tool-card'),open=btn('', 'card-open',()=>navigate('tool/'+t.id));open.setAttribute('aria-label','Open '+t.name);c.append(open,favoriteButton(t.id),artwork(t.id),el('h3','',t.name),el('p','',t.description));const bot=el('div','card-bottom');bot.append(el('span','',categoryName(t.category)),el('span','','↗'));c.append(bot);return c}
 function grid(list){const g=el('div','tool-grid');if(!list.length){const empty=el('div','empty','Nothing here yet. Explore the toolbox and save the tools you use most.');return empty}g.append(...list.map(card));return g}
 function section(title,subtitle,action){const s=el('div','section-header'),l=el('div');l.append(el('h2','',title));if(subtitle)l.append(el('p','',subtitle));s.append(l);if(action)s.append(action);return s}
 function home(){const main=$('#main');const h=el('section','hero'),copy=el('div','hero-copy');copy.append(el('div','eyebrow','LOCAL-FIRST TOOLKIT'));const headline=el('h1','','Your data.');headline.append(el('span','','Your rules.'));copy.append(headline,el('p','','A practical workspace for everyday digital tasks. Format, convert, inspect and protect data — right inside your browser.'));const actions=el('div','hero-actions');actions.append(btn('Explore all tools  ↗','primary',()=>navigate('all')),btn('Search tools','secondary',openSearch));copy.append(actions);h.append(copy);const art=el('div','hero-art');art.setAttribute('aria-hidden','true');for(const style of ['orbit','orbit two','orbit three'])art.append(el('div',style));const core=el('div','core');core.append(brandArtwork());art.append(core,artwork('json','satellite a'),artwork('sha','satellite b'),artwork('category-convert','satellite c'));h.append(art);main.append(h);
 const stats=el('div','stat-strip');for(const [symbol,value,label] of [['category-data',String(tools.length),'Built-in utilities'],['category-security','Local','Processing on device'],['uuid','Zero','Accounts required']]){const a=el('div','stat'),info=el('div');info.append(el('strong','',value),el('small','',label));a.append(artwork(symbol,'stat-symbol'),info);stats.append(a)}main.append(stats);
+const workflowBanner=el('section','workflow-banner'),workflowCopy=el('div');workflowCopy.append(el('h2','','Automate your next task'),el('p','','Combine tools into reusable local workflows.'));workflowBanner.append(artwork('category-convert','stat-symbol'),workflowCopy,btn('Build a workflow ↗','secondary',()=>navigate('workflows')));main.append(workflowBanner);
 if(favorites.size){main.append(section('Your favorites',null,btn('View all →','text-button',()=>navigate('favorites'))),grid(tools.filter(t=>favorites.has(t.id)).slice(0,3)))}
 main.append(section('Popular essentials','A quick start for your next task.',btn('View all →','text-button',()=>navigate('all'))),grid(['json','sha','base64','redact','password','diff'].map(find)));
 main.append(section('Browse by category','Find the right tool for what you’re working on.'));const cats=el('div','tool-grid');for(const c of categories){const card=el('article','tool-card'),open=btn('','card-open',()=>navigate(c.id));open.setAttribute('aria-label','Browse '+c.label);card.append(open,artwork('category-'+c.id),el('h3','',c.label),el('p','',tools.filter(t=>t.category===c.id).length+' tools'));cats.append(card)}main.append(cats)}
@@ -33,13 +35,99 @@ function select(values){const s=el('select');for(const [val,label] of values){co
 function editor(label,placeholder,readonly=false){const wrap=el('div','editor'+(readonly?' output':'')),header=el('div','editor-header'),text=el('textarea');text.placeholder=placeholder;text.readOnly=readonly;text.spellcheck=false;text.setAttribute('aria-label',label);text.maxLength=readonly?1000000:250000;const actions=el('div','btn-row'),footer=el('div','editor-footer','0 characters');header.append(el('span','',label),actions);wrap.append(header,text,footer);const count=()=>footer.textContent=text.value.length.toLocaleString()+' characters';text.addEventListener('input',count);return {wrap,text,actions,count}}
 async function copyText(text){if(!text){toast('Nothing to copy');return}try{await navigator.clipboard.writeText(text);toast('Copied to clipboard')}catch{toast('Clipboard unavailable — select and copy manually.')}}
 function downloadText(text,id){if(!text){toast('Nothing to export');return}const ext=['json','csv','urlinspect','jwt','stats','regex','color','timestamp'].includes(id)?'json':id==='jsoncsv'?'csv':'txt';const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=el('a');a.href=url;a.download='workbench-'+id+'.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Download prepared')}
-function runRegex(pattern,flags,text){return new Promise((resolve,reject)=>{const worker=new Worker(new URL('./regex-worker.js?v=0.1.3',import.meta.url));const timer=setTimeout(()=>{worker.terminate();reject(new Error('Regex exceeded the time limit. Try a simpler pattern.'))},600);const finish=()=>{clearTimeout(timer);worker.terminate()};worker.onmessage=e=>{finish();e.data.error?reject(new Error(e.data.error)):resolve(e.data.result)};worker.onerror=()=>{finish();reject(new Error('Regex worker failed.'))};worker.postMessage({pattern,flags,text})})}
+function runRegex(pattern,flags,text){return new Promise((resolve,reject)=>{const worker=new Worker(new URL('./regex-worker.js?v=0.2.0',import.meta.url));const timer=setTimeout(()=>{worker.terminate();reject(new Error('Regex exceeded the time limit. Try a simpler pattern.'))},600);const finish=()=>{clearTimeout(timer);worker.terminate()};worker.onmessage=e=>{finish();e.data.error?reject(new Error(e.data.error)):resolve(e.data.result)};worker.onerror=()=>{finish();reject(new Error('Regex worker failed.'))};worker.postMessage({pattern,flags,text})})}
 function toolPage(t){const main=$('#main'),back=el('a','back','← All tools');back.href='#all';main.append(back);const title=el('div','tool-title'),head=el('div');head.append(el('div','eyebrow',categoryName(t.category)),el('h1','',t.name),el('p','',t.description));title.append(artwork(t.id),head,favoriteButton(t.id,'icon-btn'));main.append(title);if(t.warning)main.append(el('div','warning','⚠ '+t.warning));const w=el('section','workspace'),controls=el('div','tool-controls');let option,num,secondary,file; if(t.option){option=select(t.option.values);controls.append(field(t.option.label,option))}if(t.number){num=el('input');num.type='number';Object.assign(num,{min:String(t.number.min),max:String(t.number.max),value:String(t.number.value)});controls.append(field(t.number.label,num))}if(t.file){file=el('input');file.type='file';controls.append(field('Optional local file (≤ 50 MiB)',file,'control wide'))}if(controls.children.length)w.append(controls);if(t.secondary){secondary=el(t.worker?'input':'textarea');secondary.spellcheck=false;secondary.placeholder=t.secondary.example;secondary.maxLength=t.worker?1000:250000;w.append(field(t.secondary.label,secondary,'control secondary-input'))}
 const editors=el('div','editor-grid'+(t.noInput?' generator-grid':''));let input;const output=editor('Output','Your result appears here…',true);output.actions.append(btn('Copy','mini',()=>copyText(output.text.value)),btn('Save','mini',()=>downloadText(output.text.value,t.id)));
 if(!t.noInput){input=editor('Input','Paste or type here…');input.actions.append(btn('Example','mini',()=>{input.text.value=t.examples?.[option?.value]??t.example??'';input.count();if(secondary)secondary.value=t.secondary.example;if(file)file.value='';output.text.value='';output.count();status.textContent='Example loaded.'}),btn('Clear','mini',()=>{activeTask++;input.text.value='';input.count();if(secondary)secondary.value='';if(file)file.value='';output.text.value='';output.count();status.textContent='Ready';run.disabled=false}));editors.append(input.wrap);if(chainInput!==null){input.text.value=chainInput;input.count();chainInput=null}}editors.append(output.wrap);w.append(editors);
 const actions=el('div','action-row'),status=el('div','status','Ready · processing locally');status.setAttribute('role','status');const run=btn(t.noInput?'Generate ↗':'Run tool ↗','primary',async()=>{const token=++activeTask;run.disabled=true;status.className='status';status.textContent='Processing…';output.text.value='';output.count();const start=performance.now();try{let result;const value=input?.text.value||'',o=option?.value||'',n=num?Number(num.value):secondary?.value||'';if(file?.files.length){const f=file.files[0];if(f.size>50*1024*1024)throw new Error('File limit is 50 MiB.');result=await hashBytes(await f.arrayBuffer(),o)}else if(t.worker){if(!n)throw new Error('Enter a regular expression.');result=await runRegex(n,o,value)}else result=await t.run(value,o,n);if(token!==activeTask)return;output.text.value=result;output.count();status.className='status success';status.textContent='Done · '+Math.max(1,Math.round(performance.now()-start))+' ms';recent=[t.id,...recent.filter(id=>id!==t.id)].slice(0,20);savePref('recent',recent)}catch(err){if(token!==activeTask)return;status.className='status error';status.textContent=err.message||'Unexpected error.'}finally{if(token===activeTask)run.disabled=false}});actions.append(status,run);w.append(actions);
 const chain=el('div','chain'),sel=select(tools.filter(x=>!x.noInput&&x.id!==t.id).map(x=>[x.id,x.name]));sel.id='chain-target';sel.className='chain-select';const label=el('label','','Send result to');label.htmlFor=sel.id;chain.append(label,sel,btn('Use output →','secondary',()=>{if(!output.text.value){toast('Run the tool first');return}if(output.text.value.length>250000){toast('Output exceeds the next tool’s input limit');return}chainInput=output.text.value;navigate('tool/'+sel.value)}));w.append(chain);main.append(w,el('p','note','Inputs and results are held in memory only. Navigating away clears the workspace unless you explicitly send a result to another tool. Clipboard and downloads are under your control.'));if(t.noInput)run.click()}
-function render(){activeTask++;renderNav();$('#sidebar').classList.remove('open');const route=getRoute(),main=$('#main');main.replaceChildren();let crumb='Overview';if(route==='home')home();else if(route.startsWith('tool/')&&find(route.split('/')[1])){const t=find(route.split('/')[1]);crumb=t.name;toolPage(t)}else if(['all','favorites','recent',...categories.map(c=>c.id)].includes(route)){crumb=route==='all'?'All tools':route==='favorites'?'Favorites':route==='recent'?'Recently used':categoryName(route);listPage(route)}else{navigate('home');return}$('#breadcrumb-current').textContent=crumb;document.title=crumb+' · CLUTCH Workbench';window.scrollTo(0,0)}
+function workflowPage(){
+  const main=$('#main'), title=el('div','tool-title'), head=el('div');
+  head.append(el('div','eyebrow','WORKSPACE'),el('h1','','Workflows'),el('p','','Chain tools, repeat tasks and keep your data on this device.'));
+  title.append(artwork('category-convert'),head);main.append(title);
+  let steps=validateWorkflow(presets[0].steps),saved=readSavedWorkflows(getPref('workflows',[]));
+  const panel=el('section','workspace workflow-panel'), toolbar=el('div','workflow-toolbar');
+  const presetSelect=select(presets.map((p,i)=>[String(i),p.name]));
+  const savedSelect=select([]);
+  const presetGroup=el('div','workflow-select-group'),savedGroup=el('div','workflow-select-group');
+  const saveButton=btn('Save workflow','secondary',()=>{
+    const recipe=validateWorkflow(steps);
+    if(saved.some(value=>JSON.stringify(value)===JSON.stringify(recipe))){toast('This workflow is already saved');return}
+    if(saved.length>=MAX_SAVED){toast('Delete a saved workflow first');return}
+    if(persist([...saved,recipe])){savedSelect.value=String(saved.length-1);toast('Workflow saved — configuration only')}
+  });
+  const loadSaved=btn('Load','mini',()=>{if(saved[Number(savedSelect.value)])load(saved[Number(savedSelect.value)])});
+  const deleteSaved=btn('Delete','mini',()=>{
+    if(!saved.length)return;
+    if(persist(saved.filter((_,i)=>i!==Number(savedSelect.value))))toast('Saved workflow deleted')
+  });
+  function updateSaved(){
+    const list=saved.map((recipe,i)=>[String(i),`${i+1}. ${recipe.map(step=>find(step.tool).name).join(' → ')}`]);
+    savedSelect.replaceChildren(...Array.from(select(list.length?list:[['','No saved workflows']]).children));
+    savedSelect.disabled=loadSaved.disabled=deleteSaved.disabled=!saved.length;
+    saveButton.disabled=saved.length>=MAX_SAVED;
+  }
+  function persist(next){
+    try{localStorage.setItem('clutch:workflows',JSON.stringify(readSavedWorkflows(next)));saved=readSavedWorkflows(next);updateSaved();return true}
+    catch{toast('Unable to access local storage. Workflow remains in this session.');return false}
+  }
+  function load(recipe){steps=validateWorkflow(recipe);invalidate();drawSteps();toast('Workflow loaded')}
+  presetGroup.append(field('Start from a preset',presetSelect),btn('Load','mini',()=>load(presets[Number(presetSelect.value)].steps)));
+  savedGroup.append(field('Saved workflows',savedSelect),loadSaved,deleteSaved);
+  toolbar.append(presetGroup,savedGroup);panel.append(toolbar);
+  const heading=el('div','workflow-heading'),headingText=el('div');
+  headingText.append(el('h2','','Transformation steps'),el('p','','Output from each step becomes input for the next.'));
+  const actions=el('div','btn-row'),addButton=btn('＋ Add step','secondary',()=>{if(steps.length<MAX_STEPS){steps.push(defaultStep('base64'));invalidate();drawSteps();rows.lastElementChild?.querySelector('select')?.focus()}});
+  actions.append(addButton,saveButton);heading.append(headingText,actions);panel.append(heading);
+  const rows=el('div','workflow-steps');panel.append(rows);
+  const warning=el('div','warning');warning.hidden=true;panel.append(warning);
+  const input=editor('Input','Paste the original data…'),output=editor('Final output','Your workflow result appears here…',true);
+  input.actions.append(btn('Example','mini',()=>{const t=find(steps[0].tool);input.text.value=t.examples?.[steps[0].option]??t.example??'';input.count();invalidate()}),btn('Clear','mini',()=>{input.text.value='';input.count();invalidate();input.text.focus()}));
+  output.actions.append(btn('Copy','mini',()=>copyText(output.text.value)),btn('Save','mini',()=>downloadText(output.text.value,'workflow')));
+  input.text.addEventListener('input',()=>invalidate());
+  const editors=el('div','editor-grid');editors.append(input.wrap,output.wrap);panel.append(editors);
+  const bottom=el('div','action-row'),status=el('div','status','Ready · processing locally');status.setAttribute('role','status');
+  const cancel=btn('Cancel','secondary',()=>{invalidate();status.textContent='Cancelled'});cancel.disabled=true;
+  const run=btn('Run workflow ↗','primary',async()=>{
+    const token=++activeTask;run.disabled=true;cancel.disabled=false;output.text.value='';output.count();
+    status.className='status';status.textContent='Starting…';const start=performance.now();
+    try{
+      const value=await runWorkflow(input.text.value,steps,{cancelled:()=>token!==activeTask,onStep:(i,name)=>{
+        if(token!==activeTask)return;markStep(i);status.textContent=`Step ${i+1}/${steps.length} · ${name}`;
+      }});
+      if(token!==activeTask)return;
+      output.text.value=value;output.count();status.className='status success';status.textContent=`${steps.length} steps completed · ${Math.max(1,Math.round(performance.now()-start))} ms`;
+    }catch(error){if(token!==activeTask)return;status.className='status error';status.textContent=error.message}
+    finally{if(token===activeTask){run.disabled=false;cancel.disabled=true;markStep(-1)}}
+  });
+  bottom.append(status,cancel,run);panel.append(bottom);
+  function markStep(index){Array.from(rows.children).forEach((row,i)=>row.classList.toggle('running',i===index))}
+  function invalidate(){
+    activeTask++;output.text.value='';output.count();run.disabled=false;cancel.disabled=true;markStep(-1);status.className='status';status.textContent='Ready · processing locally';
+  }
+  function move(i,offset){const j=i+offset;if(j<0||j>=steps.length)return;[steps[i],steps[j]]=[steps[j],steps[i]];invalidate();drawSteps();rows.children[j]?.querySelector('select')?.focus()}
+  function drawSteps(){
+    rows.replaceChildren();
+    for(const [i,step] of steps.entries()){
+      const tool=find(step.tool),row=el('article','workflow-step'),num=el('span','workflow-index',String(i+1).padStart(2,'0'));
+      const toolSelect=select(workflowTools.map(t=>[t.id,t.name]));toolSelect.value=step.tool;
+      toolSelect.addEventListener('change',()=>{steps[i]=defaultStep(toolSelect.value);invalidate();drawSteps();rows.children[i].querySelector('select').focus()});
+      row.append(num,artwork(tool.id,'workflow-art'),field('Tool',toolSelect,'control workflow-tool'));
+      if(tool.option){const optionSelect=select(tool.option.values);optionSelect.value=step.option;optionSelect.addEventListener('change',()=>{steps[i]={tool:step.tool,option:optionSelect.value};invalidate()});row.append(field(tool.option.label,optionSelect,'control workflow-option'))}
+      else row.append(el('span','workflow-no-option','No settings'));
+      const controls=el('div','workflow-step-actions');
+      for(const [label,aria,disabled,fn] of [['↑','Move step '+(i+1)+' up',i===0,()=>move(i,-1)],['↓','Move step '+(i+1)+' down',i===steps.length-1,()=>move(i,1)],['×','Remove step '+(i+1),steps.length===1,()=>{steps.splice(i,1);invalidate();drawSteps();rows.children[Math.min(i,steps.length-1)]?.querySelector('select')?.focus()}]]){
+        const b=btn(label,'icon-btn',fn);b.title=aria;b.setAttribute('aria-label',aria);b.disabled=disabled;controls.append(b)
+      }
+      row.append(controls);rows.append(row);
+    }
+    addButton.disabled=steps.length>=MAX_STEPS;
+    const warnings=[...new Set(steps.map(step=>find(step.tool).warning).filter(Boolean))];warning.hidden=!warnings.length;warning.textContent=warnings.join(' ');
+  }
+  updateSaved();drawSteps();main.append(panel,el('p','note',`Up to ${MAX_STEPS} steps and ${MAX_SAVED} saved configurations. Each step uses at most 250,000 characters, including its result. File inputs, generators, regex and text comparison are available separately. Only tool IDs and option choices are saved; inputs and outputs are never saved.`));
+}
+
+function render(){activeTask++;renderNav();$('#sidebar').classList.remove('open');const route=getRoute(),main=$('#main');main.replaceChildren();let crumb='Overview';if(route==='home')home();else if(route==='workflows'){crumb='Workflows';workflowPage()}else if(route.startsWith('tool/')&&find(route.split('/')[1])){const t=find(route.split('/')[1]);crumb=t.name;toolPage(t)}else if(['all','favorites','recent',...categories.map(c=>c.id)].includes(route)){crumb=route==='all'?'All tools':route==='favorites'?'Favorites':route==='recent'?'Recently used':categoryName(route);listPage(route)}else{navigate('home');return}$('#breadcrumb-current').textContent=crumb;document.title=crumb+' · CLUTCH Workbench';window.scrollTo(0,0)}
 let searchResults=[];
 function renderSearch(){const q=$('#search-input').value.trim().toLowerCase();searchResults=tools.filter(t=>[t.name,t.description,categoryName(t.category)].join(' ').toLowerCase().includes(q));searchIndex=Math.min(searchIndex,Math.max(0,searchResults.length-1));const root=$('#search-results');root.replaceChildren();if(!searchResults.length)root.append(el('div','empty','No tools match your search.'));for(const [i,t] of searchResults.entries()){const b=btn('','search-item'+(i===searchIndex?' selected':''),()=>{closeSearch();navigate('tool/'+t.id)});const label=el('div');label.append(el('strong','',t.name),el('small','',t.description));b.append(artwork(t.id),label,el('span','arrow','↗'));root.append(b)}}
 function openSearch(){searchIndex=0;$('#search-input').value='';renderSearch();if(!$('#search-dialog').open)$('#search-dialog').showModal();$('#search-input').focus()}
@@ -48,4 +136,4 @@ $('#search-button').addEventListener('click',openSearch);$('#close-search').addE
 $('#menu-button').addEventListener('click',()=>{$('#sidebar').classList.toggle('open')});$('#main').addEventListener('click',()=>$('#sidebar').classList.remove('open'));
 function themeLabel(){$('#theme-button').textContent=theme==='dark'?'☀':'☾';$('#theme-button').setAttribute('aria-label',theme==='dark'?'Switch to light theme':'Switch to dark theme')}themeLabel();$('#theme-button').addEventListener('click',()=>{theme=theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;savePref('theme',theme);themeLabel()});
 window.addEventListener('hashchange',render);render();
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.1.3',{updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.2.0',{updateViaCache:'none'}).catch(()=>{});
