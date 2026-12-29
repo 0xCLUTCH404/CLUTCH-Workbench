@@ -12,6 +12,8 @@ Use GitHub's private vulnerability reporting if enabled. If it is unavailable, c
 
 Workbench is not a security boundary against malicious browser extensions, compromised devices or altered hosted source code. For sensitive workflows, audit and serve a trusted local copy. The app does not intentionally transmit tool inputs or outputs; the web host still observes standard requests for static assets. Preferences and tool identifiers are stored locally. Saved workflow configurations contain only allowlisted tool identifiers and predefined options; no input, output or custom expressions are saved. Clipboard and export are explicit user actions.
 
+Imported workflow recipes are limited to 16 KiB and strictly validated against the supported format. They contain only supported tool IDs and predefined options; importing does not execute or persist a recipe. Review imported configurations before running them with sensitive inputs.
+
 The masker is not a data-loss prevention system and JWT inspection is not validation. Regex work is isolated and bounded. File and text input sizes are capped. CSV conversion output and each workflow step output are bounded. Output is displayed as text, not executable markup.
 
 ## Secure deployment

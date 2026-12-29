@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultStep, MAX_STEPS, MAX_SAVED, presets, readSavedWorkflows, runWorkflow, validateWorkflow, workflowTools } from '../src/workflows.js';
+import { defaultStep, exportRecipe, importRecipe, MAX_RECIPE_BYTES, MAX_STEPS, MAX_SAVED, presets, readSavedWorkflows, runWorkflow, validateWorkflow, workflowTools } from '../src/workflows.js';
 import { hashText } from '../src/tools.js';
 
 test('workflow supports deterministic text-only tools and SHA text hashing',()=>{
@@ -44,4 +44,19 @@ test('workflow enforces intermediate and final text limits',async()=>{
 test('workflow stops a cancelled sequence',async()=>{
   let stop=false;
   await assert.rejects(runWorkflow('a',presets[2].steps,{onStep:()=>{stop=true},cancelled:()=>stop}),/cancelled/);
+});
+
+test('portable recipes round trip each preset and export only allowed fields',()=>{
+  for(const preset of presets) assert.deepEqual(importRecipe(exportRecipe(preset.steps)),preset.steps);
+  const text=exportRecipe([{...defaultStep(),input:'PRIVATE',output:'PRIVATE'}]);
+  assert.ok(!text.includes('PRIVATE'));
+  assert.deepEqual(JSON.parse(text),{format:'clutch-workbench-workflow',version:1,steps:[defaultStep()]});
+});
+test('recipe imports reject malformed schemas without leaking data',()=>{
+  const valid=JSON.parse(exportRecipe([defaultStep()]));
+  for(const bad of [null, [], {...valid,version:'1'}, {...valid,version:2}, {...valid,format:'other'}, {...valid,input:'PRIVATE'}, {...valid,steps:[{...defaultStep(),input:'PRIVATE'}]}, {...valid,steps:[]}, {...valid,steps:[{tool:'unknown',option:''}]}, {...valid,steps:[{tool:'json',option:'PRIVATE'}]}]) {
+    assert.throws(()=>importRecipe(JSON.stringify(bad)), e=>!e.message.includes('PRIVATE'));
+  }
+  assert.throws(()=>importRecipe('PRIVATE invalid JSON'),/Invalid recipe JSON/);
+  assert.throws(()=>importRecipe('é'.repeat(MAX_RECIPE_BYTES/2+1)),/16 KiB/);
 });

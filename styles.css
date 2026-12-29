@@ -17,6 +17,10 @@
 .workflow-banner h2,.workflow-heading h2{margin:0 0 4px;font-size:17px;color:var(--text)}
 .workflow-banner p,.workflow-heading p{margin:0;font-size:12px;color:var(--muted);line-height:1.55}
 .workflow-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+.recipe-exchange{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:-10px 0 24px;padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.recipe-exchange .note{margin:0;flex:1;min-width:180px}
+.recipe-exchange .btn-row{flex-wrap:wrap}
+.recipe-exchange input[hidden]{display:none}
 .workflow-select-group{min-width:0;display:flex;align-items:flex-end;gap:6px;padding:11px;background:var(--panel2);border:1px solid var(--line);border-radius:9px}
 .workflow-select-group>.control{flex:1;min-width:0}
 .workflow-select-group select{width:100%;text-overflow:ellipsis}

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — 2026-12-29
+
+- Share workflows as versioned JSON recipes with strict schema and size validation; no input or output is included.
+- Import recipes locally without automatic execution or persistence.
+- Clear obsolete outputs after changes to individual tool inputs, files and options; discard superseded asynchronous results.
+- Avoid ambiguous text/file hashing and tolerate malformed saved tool preferences.
+- Regression tests for recipe exchange, data isolation, stale results and offline operation.
+
 ## 0.2.0 — 2026-12-29
 
 - New Workflows workspace: chain 17 text tools into sequences of up to eight steps, reorder steps and run locally in one action.
