@@ -60,3 +60,9 @@ test('recipe imports reject malformed schemas without leaking data',()=>{
   assert.throws(()=>importRecipe('PRIVATE invalid JSON'),/Invalid recipe JSON/);
   assert.throws(()=>importRecipe('é'.repeat(MAX_RECIPE_BYTES/2+1)),/16 KiB/);
 });
+
+
+test('workflow Base64 roundtrip preserves a leading BOM',async()=>{
+  const value='\uFEFFBonjour 🌍';
+  assert.equal(await runWorkflow(value,[{tool:'base64',option:'encode'},{tool:'base64',option:'decode'}]),value);
+});
