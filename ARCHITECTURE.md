@@ -21,7 +21,7 @@ flowchart LR
 
 - `src/tools.js`: pure transformations, cryptographic Web API wrappers, tool descriptors.
 - `src/app.js`: DOM construction, navigation, clipboard/export, worker timeout, chained workflow.
-- `src/workflows.js`: validated text-only step configurations, bounded sequential execution, cancellation between steps and metadata-only failures.
+- `src/workflows.js`: validated text-only step configurations, versioned recipe import/export, bounded sequential execution, cancellation between steps and metadata-only failures.
 - `src/regex-worker.js`: isolated execution with match and input limits; UI terminates it on timeout.
 - `sw.js`: network-first static shell with offline fallback, versioned cache.
 - `server.mjs`: dependency-free loopback server with explicit static-file allowlist.

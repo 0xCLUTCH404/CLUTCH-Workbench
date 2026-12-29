@@ -6,7 +6,7 @@ Open the app from localhost or HTTPS. Choose a tool from the left navigation or 
 
 ## Transformations
 
-Choose a mode, provide input (or click Example), then Run tool. Review the output and copy or export it. Use Send result to to chain transformations. The workspace is not a persistent data store; changing tools discards previous inputs unless you explicitly chain a result.
+Choose a mode, provide input (or click Example), then Run tool. Review the output and copy or export it. Changing inputs, settings or files invalidates earlier output; select a file or enter text for hashing, not both. Use Send result to to chain transformations. The workspace is not a persistent data store; changing tools discards previous inputs unless you explicitly chain a result.
 
 ## Reusable workflows
 
@@ -15,6 +15,8 @@ Choose a mode, provide input (or click Example), then Run tool. Review the outpu
 3. Paste your input or use Example for the first step, then Run workflow. Errors identify the failing step without including any input snippets; no partial output is rendered.
 4. Copy or save the final text, or change the input and repeat. Changing the steps or input clears the final output.
 5. Save workflow stores only the tool IDs and allowlisted options. Load or delete saved configurations using the dropdown. Up to 5 configurations, 8 steps, and 250,000 characters per step input/output are supported. Generators, regex, file inputs and two-input comparison are not part of workflows.
+
+6. Export recipe downloads a versioned JSON configuration, not your data. Import recipe reads a local JSON file (16 KiB maximum), checks its format and supported options, and updates the steps without running or saving them. Review before running. Invalid imports leave the current steps unchanged.
 
 ## Conversion tips
 

@@ -82,9 +82,11 @@ npm test
 3. Choose Base64 converter in **Send result to** and click **Use output**.
 4. Copy or save the encoded result. Workbench does not retain the previous input.
 
-### Reusable workflows (v0.2.0)
+### Reusable workflows (v0.3.0)
 
 Open **Workflows** in the sidebar. Load a preset or assemble up to eight ordered steps from 17 compatible text tools, configure each step, and run the entire sequence. For example, choose **JSON fingerprint** to compact JSON and calculate its SHA-256 digest; or **Clean and sort lines** to remove blanks and duplicates before sorting. Copy or save the final text. Save up to five workflow configurations for later use; only approved tool IDs and predefined options are stored, never input or output. File hashing, generators, regex and two-input comparison remain separate tools. Each workflow input, intermediate and final result is limited to 250,000 characters.
+
+**Share recipes:** export a versioned JSON recipe, then import it on another device. Only tool IDs and predefined settings travel with it; import validates a file of at most 16 KiB, never runs it automatically or saves it without an explicit action. Editing a tool input or option clears obsolete results.
 
 ### Important limitations
 

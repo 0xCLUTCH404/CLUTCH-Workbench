@@ -1,9 +1,12 @@
-import { tools, limit } from './tools.js?v=0.2.0';
+import { tools, limit } from './tools.js?v=0.3.0';
 
 // Only tools accepting a single text input are eligible. SHA hashes text only.
 export const workflowTools = tools.filter(t => t.run && !t.noInput && !t.secondary && !t.number && !t.worker);
 export const MAX_STEPS = 8;
 export const MAX_SAVED = 5;
+export const MAX_RECIPE_BYTES = 16 * 1024;
+const RECIPE_FORMAT = 'clutch-workbench-workflow';
+const RECIPE_VERSION = 1;
 export const presets = [
   { name: 'JSON fingerprint', steps: [{ tool: 'json', option: 'minify' }, { tool: 'sha', option: 'SHA-256' }] },
   { name: 'Spreadsheet to Base64', steps: [{ tool: 'csv', option: ',' }, { tool: 'base64', option: 'encode' }] },
@@ -39,6 +42,28 @@ export function readSavedWorkflows(value) {
     try { saved.push(validateWorkflow(steps)); } catch { /* ignore invalid stored configurations */ }
   }
   return saved;
+}
+
+// Portable recipes contain a version and only the validated tool/options list.
+export function exportRecipe(steps) {
+  return JSON.stringify({ format: RECIPE_FORMAT, version: RECIPE_VERSION, steps: validateWorkflow(steps) }, null, 2) + '\n';
+}
+
+export function importRecipe(text) {
+  if (typeof text !== 'string' || text.length > MAX_RECIPE_BYTES || new TextEncoder().encode(text).byteLength > MAX_RECIPE_BYTES) {
+    throw new Error('Recipe files are limited to 16 KiB.');
+  }
+  let recipe;
+  try { recipe = JSON.parse(text); } catch { throw new Error('Invalid recipe JSON.'); }
+  const exactKeys = (value, names) => value && typeof value === 'object' && !Array.isArray(value)
+    && Object.keys(value).length === names.length && names.every(key => Object.hasOwn(value, key));
+  if (!exactKeys(recipe, ['format', 'version', 'steps']) || recipe.format !== RECIPE_FORMAT || recipe.version !== RECIPE_VERSION) {
+    throw new Error('Unsupported recipe format or version.');
+  }
+  if (!Array.isArray(recipe.steps) || recipe.steps.some(step => !exactKeys(step, ['tool', 'option']))) {
+    throw new Error('Recipe steps must contain only tool IDs and options.');
+  }
+  return validateWorkflow(recipe.steps);
 }
 
 export async function runWorkflow(input, steps, { onStep = () => {}, cancelled = () => false } = {}) {

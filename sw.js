@@ -1,5 +1,5 @@
-const CACHE='clutch-workbench-v0.2.0';
-const FILES=['./','./index.html','./styles.css?v=0.2.0','./src/app.js?v=0.2.0','./src/tools.js?v=0.2.0','./src/workflows.js?v=0.2.0','./src/regex-worker.js?v=0.2.0','./manifest.webmanifest?v=0.2.0','./icon.png?v=0.2.0','./icon-192.png?v=0.2.0','./src/icons.js?v=0.2.0',
+const CACHE='clutch-workbench-v0.3.0';
+const FILES=['./','./index.html','./styles.css?v=0.3.0','./src/app.js?v=0.3.0','./src/tools.js?v=0.3.0','./src/workflows.js?v=0.3.0','./src/regex-worker.js?v=0.3.0','./manifest.webmanifest?v=0.3.0','./icon.png?v=0.3.0','./icon-192.png?v=0.3.0','./src/icons.js?v=0.3.0',
   './assets/icons/json.webp',
   './assets/icons/csv.webp',
   './assets/icons/jsoncsv.webp',
