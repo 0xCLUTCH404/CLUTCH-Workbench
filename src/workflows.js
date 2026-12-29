@@ -1,4 +1,4 @@
-import { tools, limit } from './tools.js?v=0.3.0';
+import { tools, limit } from './tools.js?v=0.3.1';
 
 // Only tools accepting a single text input are eligible. SHA hashes text only.
 export const workflowTools = tools.filter(t => t.run && !t.noInput && !t.secondary && !t.number && !t.worker);

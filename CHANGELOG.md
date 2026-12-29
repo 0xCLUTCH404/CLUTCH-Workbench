@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 — 2026-12-29
+
+- Preserve leading Unicode BOM characters when decoding UTF-8 Base64 and hexadecimal text.
+- Recognize CR, LF and CRLF line separators consistently in comparison and line organization.
+- Capitalize complete Unicode code points in camelCase conversion.
+- Regression coverage for text transformations and Base64 workflow roundtrips.
+
 ## 0.3.0 — 2026-12-29
 
 - Share workflows as versioned JSON recipes with strict schema and size validation; no input or output is included.

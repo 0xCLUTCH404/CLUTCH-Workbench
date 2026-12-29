@@ -69,3 +69,17 @@ test('table conversions cap expansion without changing ordinary formatting',()=>
   const sparse = [...Array.from({length:650},(_,i)=>({['column'+i]:i})),...Array.from({length:650},()=>({}))];
   assert.throws(()=>t.jsonToCsv(JSON.stringify(sparse)),/Table output is limited/);
 });
+
+
+test('UTF-8 converters preserve leading BOM characters',()=>{
+  const value='\uFEFFBonjour 🌍';
+  assert.equal(t.base64Decode(t.base64Encode(value)),value);
+  assert.equal(t.hexConvert(t.hexConvert(value),'decode'),value);
+});
+test('line utilities handle CR, CRLF and LF consistently',()=>{
+  assert.equal(t.uniqueLines('a\rb\r\na\n'),'a\nb\n');
+  assert.equal(t.diffText('a\rb','a\r\nc'),'  a\n- b\n+ c');
+});
+test('camel case capitalizes supplementary Unicode letters',()=>{
+  assert.equal(t.changeCase('hello 𐐨world','camel'),'hello𐐀world');
+});

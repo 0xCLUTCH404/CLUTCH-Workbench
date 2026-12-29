@@ -1,10 +1,10 @@
-import { tools, categories, hashBytes } from './tools.js?v=0.3.0';
-import { workflowTools, defaultStep, validateWorkflow, readSavedWorkflows, runWorkflow, exportRecipe, importRecipe, presets, MAX_STEPS, MAX_SAVED, MAX_RECIPE_BYTES } from './workflows.js?v=0.3.0';
-import { iconPath } from './icons.js?v=0.3.0';
+import { tools, categories, hashBytes } from './tools.js?v=0.3.1';
+import { workflowTools, defaultStep, validateWorkflow, readSavedWorkflows, runWorkflow, exportRecipe, importRecipe, presets, MAX_STEPS, MAX_SAVED, MAX_RECIPE_BYTES } from './workflows.js?v=0.3.1';
+import { iconPath } from './icons.js?v=0.3.1';
 const $=s=>document.querySelector(s);
 const el=(tag,cls='',txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
 function artwork(id,cls='card-icon') {const box=el('div',cls),img=el('img');img.src=iconPath(id);img.alt='';img.width=192;img.height=192;img.decoding='async';box.setAttribute('aria-hidden','true');box.append(img);return box}
-function brandArtwork(){const img=el('img','brand-mark');img.src='icon-192.png?v=0.3.0';img.alt='';img.width=192;img.height=192;img.decoding='async';img.setAttribute('aria-hidden','true');return img}
+function brandArtwork(){const img=el('img','brand-mark');img.src='icon-192.png?v=0.3.1';img.alt='';img.width=192;img.height=192;img.decoding='async';img.setAttribute('aria-hidden','true');return img}
 const btn=(label,cls,fn)=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
 const getPref=(k,fallback)=>{try{return JSON.parse(localStorage.getItem('clutch:'+k))??fallback}catch{return fallback}};
 const savePref=(k,v)=>{try{localStorage.setItem('clutch:'+k,JSON.stringify(v))}catch{}};
@@ -36,7 +36,7 @@ function select(values){const s=el('select');for(const [val,label] of values){co
 function editor(label,placeholder,readonly=false){const wrap=el('div','editor'+(readonly?' output':'')),header=el('div','editor-header'),text=el('textarea');text.placeholder=placeholder;text.readOnly=readonly;text.spellcheck=false;text.setAttribute('aria-label',label);text.maxLength=readonly?1000000:250000;const actions=el('div','btn-row'),footer=el('div','editor-footer','0 characters');header.append(el('span','',label),actions);wrap.append(header,text,footer);const count=()=>footer.textContent=text.value.length.toLocaleString()+' characters';text.addEventListener('input',count);return {wrap,text,actions,count}}
 async function copyText(text){if(!text){toast('Nothing to copy');return}try{await navigator.clipboard.writeText(text);toast('Copied to clipboard')}catch{toast('Clipboard unavailable — select and copy manually.')}}
 function downloadText(text,id){if(!text){toast('Nothing to export');return}const ext=['json','csv','urlinspect','jwt','stats','regex','color','timestamp','workflow-recipe'].includes(id)?'json':id==='jsoncsv'?'csv':'txt';const url=URL.createObjectURL(new Blob([text],{type:ext==='json'?'application/json;charset=utf-8':ext==='csv'?'text/csv;charset=utf-8':'text/plain;charset=utf-8'}));const a=el('a');a.href=url;a.download='workbench-'+id+'.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Download prepared')}
-function runRegex(pattern,flags,text){return new Promise((resolve,reject)=>{const worker=new Worker(new URL('./regex-worker.js?v=0.3.0',import.meta.url));const timer=setTimeout(()=>{worker.terminate();reject(new Error('Regex exceeded the time limit. Try a simpler pattern.'))},600);const finish=()=>{clearTimeout(timer);worker.terminate()};worker.onmessage=e=>{finish();e.data.error?reject(new Error(e.data.error)):resolve(e.data.result)};worker.onerror=()=>{finish();reject(new Error('Regex worker failed.'))};worker.postMessage({pattern,flags,text})})}
+function runRegex(pattern,flags,text){return new Promise((resolve,reject)=>{const worker=new Worker(new URL('./regex-worker.js?v=0.3.1',import.meta.url));const timer=setTimeout(()=>{worker.terminate();reject(new Error('Regex exceeded the time limit. Try a simpler pattern.'))},600);const finish=()=>{clearTimeout(timer);worker.terminate()};worker.onmessage=e=>{finish();e.data.error?reject(new Error(e.data.error)):resolve(e.data.result)};worker.onerror=()=>{finish();reject(new Error('Regex worker failed.'))};worker.postMessage({pattern,flags,text})})}
 function toolPage(t){
   const main=$('#main'),back=el('a','back','← All tools');back.href='#all';main.append(back);
   const title=el('div','tool-title'),head=el('div');
@@ -227,4 +227,4 @@ $('#search-button').addEventListener('click',openSearch);$('#close-search').addE
 $('#menu-button').addEventListener('click',()=>{$('#sidebar').classList.toggle('open')});$('#main').addEventListener('click',()=>$('#sidebar').classList.remove('open'));
 function themeLabel(){$('#theme-button').textContent=theme==='dark'?'☀':'☾';$('#theme-button').setAttribute('aria-label',theme==='dark'?'Switch to light theme':'Switch to dark theme')}themeLabel();$('#theme-button').addEventListener('click',()=>{theme=theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;savePref('theme',theme);themeLabel()});
 window.addEventListener('hashchange',render);render();
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.3.0',{updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.3.1',{updateViaCache:'none'}).catch(()=>{});
