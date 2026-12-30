@@ -1,6 +1,6 @@
 import { tools, categories, hashBytes } from './tools.js?v=0.3.1';
 import { workflowTools, defaultStep, validateWorkflow, readSavedWorkflows, runWorkflow, exportRecipe, importRecipe, presets, MAX_STEPS, MAX_SAVED, MAX_RECIPE_BYTES } from './workflows.js?v=0.3.1';
-import { inspectStudioReport,compareStudioReports,STUDIO_MAX_BYTES } from './studio.js?v=0.3.1-studio.1';
+import { inspectStudioReport,compareStudioTimeline,searchStudioRows,verifyStudioDigest,STUDIO_MAX_BYTES } from './studio.js?v=0.3.1-studio.2';
 import { iconPath } from './icons.js?v=0.3.1';
 const $=s=>document.querySelector(s);
 const el=(tag,cls='',txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
@@ -221,68 +221,91 @@ function workflowPage(){
 
 function studioPage(){
   const root=el('section','studio-root'),main=$('#main'),heading=el('div','category-title');
-  heading.append(el('h1','','Studio reports'),el('p','','Inspect and compare CLUTCH Studio JSON exports locally, before importing them into an audit case.'));
+  heading.append(el('h1','','Studio reports'),el('p','','Inspect, verify and compare up to three CLUTCH Studio JSON exports locally, before importing them into an audit case.'));
   main.append(heading,root);
-  const state=[null,null],generation=[0,0],inputs=[],summaries=[];
-  const files=el('div','studio-files'),preview=el('section','studio-panel'),comparison=el('section','studio-panel');
-  const notice=el('p','studio-notice','Reports remain in memory until you leave this page or clear them. Comparison is based on decoded JSON values and explicitly selected keys, not a vulnerability assessment or proof of authenticity. Review exports before sharing.');
+  const titles=['Baseline report','Current report','Follow-up report (optional)'],short=['Baseline','Current','Follow-up'];
+  const state=[null,null,null],generation=[0,0,0],summaries=[],expected=[];
+  const files=el('div','studio-files'),preview=el('section','studio-panel'),comparison=el('section','studio-panel'),duplicate=el('p','studio-notice');
+  duplicate.setAttribute('role','status');
+  const notice=el('p','studio-notice','Reports remain in memory until you leave this page or clear them. Comparison uses decoded JSON values and explicitly selected keys, not a vulnerability assessment or proof of authenticity. Review exports before sharing.');
   function panel(title){const p=el('section','studio-panel');p.append(el('h2','',title));return p}
   function selectOptions(s,options){s.replaceChildren(...options.map(([value,label])=>{const o=el('option','',label);o.value=value;return o}))}
   function clipped(value){const s=typeof value==='string'?value:JSON.stringify(value)??'—';return s.length>200?s.slice(0,200)+'… (truncated)':s}
   function table(headers,rows){const wrap=el('div','studio-table-wrap'),t=el('table','studio-table'),thead=el('thead'),tr=el('tr'),tbody=el('tbody');for(const h of headers){const th=el('th','',h);th.scope='col';tr.append(th)}thead.append(tr);for(const row of rows){const r=el('tr');for(const v of row)r.append(el('td','',String(v)));tbody.append(r)}t.append(thead,tbody);wrap.append(t);return wrap}
   function pagination(container,items,renderPage){let page=0,limit=25;const body=el('div'),bar=el('div','studio-toolbar'),status=el('span','studio-subtle'),prev=btn('Previous','secondary',()=>{page--;draw()}),next=btn('Next','secondary',()=>{page++;draw()});status.setAttribute('aria-live','polite');bar.append(prev,status,next);container.append(body,bar);function draw(){const start=page*limit;body.replaceChildren(renderPage(items.slice(start,start+limit),start));status.textContent=items.length?(start+1)+'–'+Math.min(start+limit,items.length)+' of '+items.length:'No rows';prev.disabled=page===0;next.disabled=start+limit>=items.length}draw()}
+  function search(label){const input=el('input');input.type='search';input.maxLength=120;return [input,field(label,input)]}
+  function digestStatus(i){
+    const value=expected[i]?.value.trim()||'';
+    if(!value)return {valid:true,text:'No expected digest supplied.'};
+    try{return verifyStudioDigest(state[i].sha256,value)?{valid:true,text:'SHA-256 matches the expected digest.'}:{valid:false,text:'SHA-256 mismatch; comparison blocked.'}}
+    catch{return {valid:false,text:'Expected SHA-256 must be 64 hexadecimal characters.'}}
+  }
   function drawSummary(i){
     const summary=summaries[i],entry=state[i];summary.replaceChildren();
     if(!entry){summary.append(el('p','studio-subtle','No report loaded.'));return}
-    const {report,sha256,bytes}=entry;
-    summary.append(el('h3','',report.title),el('p','studio-subtle',entry.filename+' · '+bytes.toLocaleString()+' bytes'),el('p','',report.rows.length.toLocaleString()+' rows · '+report.columns.length+' columns · '+report.edges.length+' relationships'),el('p','studio-hash','SHA-256: '+sha256));
+    const {report,sha256,bytes}=entry,verification=digestStatus(i);
+    summary.append(el('h3','',report.title),el('p','studio-subtle',entry.filename+' · '+bytes.toLocaleString()+' bytes'),el('p','',report.rows.length.toLocaleString()+' rows · '+report.columns.length+' columns · '+report.edges.length+' relationships'),el('p','studio-hash','SHA-256: '+sha256),el('p',verification.valid?'studio-subtle':'status error',verification.text));
+    if(report.metadata.module==='CTFLab'&&report.metadata.synthetic===true)summary.append(el('p','studio-notice','Synthetic training data, not evidence of an operational incident.'));
     if(Object.keys(report.metrics).length||report.notes.length||Object.keys(report.metadata).length){
       const details=el('details');details.append(el('summary','','Metrics, notes and metadata'));
-      const content=el('pre','studio-report-details',JSON.stringify({metrics:report.metrics,notes:report.notes,metadata:report.metadata},null,2).slice(0,16000));details.append(content);
-      if(JSON.stringify({metrics:report.metrics,notes:report.notes,metadata:report.metadata}).length>16000)details.append(el('p','studio-subtle','Preview truncated; consult the original report.'));
+      const json=JSON.stringify({metrics:report.metrics,notes:report.notes,metadata:report.metadata},null,2);
+      details.append(el('pre','studio-report-details',json.slice(0,16000)));
+      if(json.length>16000)details.append(el('p','studio-subtle','Preview truncated; consult the original report.'));
       summary.append(details);
     }
   }
   function drawPreview(){
     preview.replaceChildren(el('h2','','Report preview'));
     if(!state.some(Boolean)){preview.append(el('p','studio-subtle','Load a report to browse its original rows.'));return}
-    const choice=el('select');selectOptions(choice,state.flatMap((x,i)=>x?[[String(i),i?'Current report':'Baseline report']]:[]));
-    const contents=el('div');
-    preview.append(field('Preview report',choice),el('p','studio-subtle','Original row numbers are one-based; long cells are shortened only in this preview.'),contents);
-    function draw(){const doc=state[Number(choice.value)]?.report;if(!doc)return;contents.replaceChildren();pagination(contents,doc.rows,(rows,start)=>table(['Row',...doc.columns],rows.map((r,j)=>[start+j+1,...doc.columns.map(c=>Object.hasOwn(r,c)?clipped(r[c]):'—')])));if(doc.edges.length){const details=el('details');details.append(el('summary','','Relationships ('+doc.edges.length+')'));pagination(details,doc.edges,(rows,start)=>table(['Edge','Source','Relationship','Target'],rows.map((r,j)=>[start+j+1,...r.map(clipped)])));contents.append(details)}}
-    choice.addEventListener('change',draw);draw();
+    const choice=el('select');selectOptions(choice,state.flatMap((x,i)=>x?[[String(i),titles[i]]]:[]));
+    const contents=el('div'),[query,queryField]=search('Search report rows');
+    preview.append(field('Preview report',choice),queryField,el('p','studio-subtle','Original row numbers are one-based; long cells are shortened only in this preview.'),contents);
+    function draw(){const doc=state[Number(choice.value)]?.report;if(!doc)return;contents.replaceChildren();pagination(contents,searchStudioRows(doc,query.value),(rows)=>table(['Row',...doc.columns],rows.map(({row,number})=>[number,...doc.columns.map(c=>Object.hasOwn(row,c)?clipped(row[c]):'—')])));if(doc.edges.length){const details=el('details');details.append(el('summary','','Relationships ('+doc.edges.length+')'));pagination(details,doc.edges,(rows,start)=>table(['Edge','Source','Target','Relationship'],rows.map((r,j)=>[start+j+1,...r.map(clipped)])));contents.append(details)}}
+    choice.addEventListener('change',()=>{query.value='';draw()});query.addEventListener('input',draw);draw();
   }
   function drawComparison(){
-    comparison.replaceChildren(el('h2','','Compare two reports'));
-    if(!state.every(Boolean)){comparison.append(el('p','studio-subtle','Load both a baseline and a current report.'));return}
-    const before=state[0],after=state[1],shared=before.report.columns.filter(c=>after.report.columns.includes(c)),keys=[],controls=el('div','studio-key-controls'),result=el('div'),status=el('p','studio-subtle');status.setAttribute('role','status');
+    comparison.replaceChildren(el('h2','','Compare two or three reports'));
+    if(!state[0]||!state[1]){comparison.append(el('p','studio-subtle','Load both a baseline and a current report. A follow-up report is optional.'));return}
+    const entries=state.slice(0,state[2]?3:2);
+    if(entries.some((_,i)=>!digestStatus(i).valid)){comparison.append(el('p','status error','Correct the expected SHA-256 mismatch or invalid digest before comparing.'));return}
+    const shared=entries[0].report.columns.filter(c=>entries.every(e=>e.report.columns.includes(c))),keys=[],controls=el('div','studio-key-controls'),result=el('div'),status=el('p','studio-subtle');status.setAttribute('role','status');
     for(let i=0;i<3;i++){const select=el('select');selectOptions(select,[['',i===0?'Select a key':'Not used'],...shared.map((c,j)=>[String(j),c])]);keys.push(select);controls.append(field('Key column '+(i+1),select));select.addEventListener('change',()=>{result.replaceChildren();status.textContent=''})}
-    comparison.append(el('p','studio-subtle','Choose one to three columns whose combined values uniquely identify each row in both reports. Duplicate, missing and empty keys are rejected.'),controls,btn('Compare reports','primary',()=>{
+    comparison.append(el('p','studio-subtle','Choose one to three columns whose combined values uniquely identify each row in every report. Duplicate, missing and empty keys are rejected.'),controls,btn('Compare reports','primary',()=>{
       result.replaceChildren();status.textContent='';
       try{
         const chosen=keys.filter(k=>k.value!=='').map(k=>shared[Number(k.value)]);
-        const diff=compareStudioReports(before.report,after.report,chosen);
-        const metrics=el('div','studio-counts');
-        for(const [label,count] of Object.entries(diff.counts)){const stat=el('div','studio-count');stat.append(el('strong','',String(count)),el('span','',label));metrics.append(stat)}
-        result.append(metrics);
-        const filter=el('select');selectOptions(filter,[['All','All changes'],...Object.keys(diff.counts).map(k=>[k,k])]);
-        const list=el('div'),bar=el('div','studio-toolbar');
+        const intervals=compareStudioTimeline(entries.map(e=>e.report),chosen),interval=el('select');
+        selectOptions(interval,intervals.map((diff,i)=>[String(i),short[diff.from]+' → '+short[diff.to]]));
+        const [query,queryField]=search('Search comparison rows'),filter=el('select');selectOptions(filter,[['All','All changes'],...Object.keys(intervals[0].counts).map(k=>[k,k])]);
+        const metrics=el('div'),sectionChanges=el('p','studio-subtle'),list=el('div'),bar=el('div','studio-toolbar');
         const exportButton=btn('Export comparison JSON','secondary',()=>{
-          const payload={schema:'clutch-report-comparison/v1',baseline:{title:before.report.title,sha256:before.sha256},current:{title:after.report.title,sha256:after.sha256},keys:chosen,...diff};
+          const snapshots=entries.map(({report,sha256})=>({title:report.title,sha256}));
+          const payload=entries.length===2?{schema:'clutch-report-comparison/v1',baseline:snapshots[0],current:snapshots[1],keys:chosen,counts:intervals[0].counts,changes:intervals[0].changes,changed_sections:intervals[0].changed_sections}:{schema:'clutch-report-comparison/v2',reports:snapshots,keys:chosen,intervals};
           const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'})),a=el('a');a.href=url;a.download='clutch-studio-comparison.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
         });
-        bar.append(field('Change filter',filter),exportButton);result.append(bar,list);
-        function draw(){const rows=filter.value==='All'?diff.changes:diff.changes.filter(x=>x.status===filter.value);list.replaceChildren();pagination(list,rows,part=>table(['Status','Key values','Baseline row','Current row','Changed columns'],part.map(x=>[x.status,clipped(x.key),x.before??'—',x.after??'—',clipped(x.changed_columns.join(', '))])))}
-        filter.addEventListener('change',draw);draw();
-        status.textContent='Comparison complete. Metadata, metrics and relationships are not included in row matching.';
+        if(entries.length===3)result.append(field('Comparison interval',interval));
+        result.append(metrics,sectionChanges);bar.append(field('Change filter',filter),queryField,exportButton);result.append(bar,list);
+        function draw(){const diff=intervals[Number(interval.value)],q=query.value.trim().toLowerCase(),rows=diff.changes.filter(x=>(filter.value==='All'||x.status===filter.value)&&(!q||[x.key,x.status,x.changed_columns.join(' '),x.before,x.after].some(v=>v!==null&&String(v).toLowerCase().includes(q))));
+          list.replaceChildren();pagination(list,rows,part=>table(['Status','Key values',short[diff.from]+' row',short[diff.to]+' row','Changed columns'],part.map(x=>[x.status,clipped(x.key),x.before??'—',x.after??'—',clipped(x.changed_columns.join(', '))])));
+          const counts=el('div','studio-counts');for(const [label,count] of Object.entries(diff.counts)){const stat=el('div','studio-count');stat.append(el('strong','',String(count)),el('span','',label));counts.append(stat)}metrics.replaceChildren(counts);
+          sectionChanges.textContent='Other changed sections: '+(diff.changed_sections.join(', ')||'none')+'. Section changes do not affect row counts.';
+        }
+        interval.addEventListener('change',draw);filter.addEventListener('change',draw);query.addEventListener('input',draw);draw();
+        status.textContent='Comparison complete. '+(entries.length===3?'All three intervals are available.':'One interval is available.');
       }catch(error){status.textContent=error.message}
     }),status,result);
   }
-  function refresh(){drawPreview();drawComparison()}
-  for(const [i,title] of ['Baseline report','Current report'].entries()){
-    const p=panel(title),input=el('input');input.type='file';input.accept='.json,application/json';input.setAttribute('aria-label',title);inputs.push(input);
+  function refresh(){
+    const same=[];for(let i=0;i<state.length;i++)for(let j=i+1;j<state.length;j++)if(state[i]&&state[j]&&state[i].sha256===state[j].sha256)same.push(short[i]+' / '+short[j]);
+    duplicate.textContent=same.length?'Identical report bytes detected: '+same.join('; ')+'. Identical snapshots may still be compared.':'';
+    drawPreview();drawComparison()
+  }
+  for(const [i,title] of titles.entries()){
+    const p=panel(title),input=el('input');input.type='file';input.accept='.json,application/json';input.setAttribute('aria-label',title);
+    const digestInput=el('input');digestInput.type='text';digestInput.maxLength=128;digestInput.autocomplete='off';digestInput.spellcheck=false;expected.push(digestInput);
     const summary=el('div','studio-summary');summary.setAttribute('aria-live','polite');summaries.push(summary);
-    const clear=btn('Clear '+title.toLowerCase(),'secondary',()=>{generation[i]++;input.value='';state[i]=null;drawSummary(i);refresh()});
+    const clear=btn('Clear '+title.toLowerCase(),'secondary',()=>{generation[i]++;input.value='';digestInput.value='';state[i]=null;drawSummary(i);refresh()});
+    digestInput.addEventListener('input',()=>{if(state[i]){drawSummary(i);refresh()}});
     input.addEventListener('change',async()=>{
       const rev=++generation[i],file=input.files[0];state[i]=null;drawSummary(i);refresh();
       if(!file)return;
@@ -294,9 +317,9 @@ function studioPage(){
         state[i]={...inspected,filename:file.name};drawSummary(i);refresh()
       }catch(error){if(rev===generation[i]&&root.isConnected){summary.replaceChildren(el('p','status error',error.message));input.value=''}}
     });
-    p.append(input,clear,summary);files.append(p);drawSummary(i);
+    p.append(input,field('Expected SHA-256 — '+short[i]+' (optional)',digestInput),clear,summary);files.append(p);drawSummary(i);
   }
-  root.append(notice,files,preview,comparison);refresh();
+  root.append(notice,files,duplicate,preview,comparison);refresh();
 }
 
 function render(){activeTask++;renderNav();$('#sidebar').classList.remove('open');const route=getRoute(),main=$('#main');main.replaceChildren();let crumb='Overview';if(chainInput&&route!=='tool/'+chainInput.target)chainInput=null;if(route==='home')home();else if(route==='workflows'){crumb='Workflows';workflowPage()}else if(route==='studio'){crumb='Studio reports';studioPage()}else if(route.startsWith('tool/')&&find(route.split('/')[1])){const t=find(route.split('/')[1]);crumb=t.name;toolPage(t)}else if(['all','favorites','recent',...categories.map(c=>c.id)].includes(route)){crumb=route==='all'?'All tools':route==='favorites'?'Favorites':route==='recent'?'Recently used':categoryName(route);listPage(route)}else{navigate('home');return}$('#breadcrumb-current').textContent=crumb;document.title=crumb+' · CLUTCH Workbench';window.scrollTo(0,0)}

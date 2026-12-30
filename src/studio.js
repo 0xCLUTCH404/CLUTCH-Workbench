@@ -7,6 +7,19 @@ const plain=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const fail=(message)=>{throw new Error(message)};
 const validUnicode=s=>!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(s);
 
+// Compare normalized decimal literals before allowing browser numeric conversion.
+// This rejects silently rounded fractions and underflow as well as unsafe integers.
+function decimalIdentity(literal){
+  const m=/^(-?)([0-9]+)(?:\.([0-9]+))?(?:[eE]([+-]?[0-9]+))?$/.exec(literal);
+  if(!m)return null;
+  let digits=(m[2]+(m[3]||'')).replace(/^0+/,'');
+  if(!digits)return '0';
+  const power=Number(m[4]||0)-(m[3]?.length||0);
+  if(!Number.isSafeInteger(power))return null;
+  const trimmed=digits.replace(/0+$/,'');
+  return m[1]+trimmed+'e'+(power+digits.length-trimmed.length);
+}
+
 // JSON.parse alone silently accepts duplicate object properties. This parser checks
 // every object, uses null-prototype records, and bounds nesting and total values.
 function strictJSON(input){
@@ -45,7 +58,7 @@ function strictJSON(input){
       if(input.startsWith(literal,i)){i+=literal.length;return v;}
     }
     number.lastIndex=i;const match=number.exec(input);
-    if(match){i=number.lastIndex;const v=Number(match[0]);if(!Number.isFinite(v)||(Number.isInteger(v)&&!Number.isSafeInteger(v)))fail('Numeric value exceeds exact browser range.');return v}
+    if(match){i=number.lastIndex;const token=match[0],v=Number(token);if(token.length>128||!Number.isFinite(v)||(Number.isInteger(v)&&!Number.isSafeInteger(v))||decimalIdentity(token)!==decimalIdentity(String(v)))fail('Numeric value exceeds exact browser range.');return v}
     fail('Invalid JSON value.');
   }
   const doc=value();skip();if(i!==input.length)fail('Unexpected trailing JSON data.');return doc;
@@ -123,4 +136,28 @@ export function compareStudioReports(before,after,keys){
     changes.push({key,status,before:a?.number??null,after:b?.number??null,changed_columns:changed});
   }
   return {counts,changes};
+}
+
+/** Optional expected digest is independently supplied by the operator. */
+export function verifyStudioDigest(actual,expected){
+  if(typeof actual!=='string'||!/^[a-f0-9]{64}$/i.test(actual))fail('Invalid computed SHA-256.');
+  if(typeof expected!=='string'||!/^[a-f0-9]{64}$/i.test(expected.trim()))fail('Expected SHA-256 must contain exactly 64 hexadecimal characters.');
+  return actual.toLowerCase()===expected.trim().toLowerCase();
+}
+
+/** Original one-based row numbers survive filtering. */
+export function searchStudioRows(report,query=''){
+  const q=query.trim().toLowerCase();
+  return report.rows.map((row,i)=>({row,number:i+1})).filter(({row,number})=>
+    !q||String(number)===q||Object.entries(row).some(([k,v])=>k.toLowerCase().includes(q)||String(typeof v==='string'?v:JSON.stringify(v)).toLowerCase().includes(q)));
+}
+
+/** Compare 2 or 3 ordered snapshots without silently conflating distinct intervals. */
+export function compareStudioTimeline(reports,keys){
+  if(!Array.isArray(reports)||reports.length<2||reports.length>3)fail('Choose two or three reports.');
+  const pairs=reports.length===2?[[0,1]]:[[0,1],[1,2],[0,2]];
+  return pairs.map(([from,to])=>({
+    from,to,...compareStudioReports(reports[from],reports[to],keys),
+    changed_sections:['title','metrics','chart','notes','edges','metadata'].filter(k=>canonical(reports[from][k])!==canonical(reports[to][k]))
+  }));
 }

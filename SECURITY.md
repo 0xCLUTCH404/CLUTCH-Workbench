@@ -16,8 +16,10 @@ Imported workflow recipes are limited to 16 KiB and strictly validated against t
 
 The masker is not a data-loss prevention system and JWT inspection is not validation. Regex work is isolated and bounded. File and text input sizes are capped. CSV conversion output and each workflow step output are bounded. Output is displayed as text, not executable markup.
 
-Studio exports are untrusted data: a bounded, duplicate-rejecting JSON parser checks the complete schema, UTF-8 and numeric safety. Reports are inspected in memory and never saved to browser storage. The comparison export contains selected key values and row references, which may be sensitive; exporting requires an explicit action. SHA-256 records byte identity, not author authenticity. Row comparison is not vulnerability validation.
+Studio exports are untrusted data: a bounded, duplicate-rejecting JSON parser checks the complete schema, UTF-8 and numeric safety (unsafe integers, silent decimal rounding and underflow are rejected). Reports are inspected in memory and never saved to browser storage. The comparison export contains selected key values and row references, which may be sensitive; exporting requires an explicit action. SHA-256 records byte identity, not author authenticity. Row comparison is not vulnerability validation.
 
 ## Secure deployment
 
 Serve over HTTPS or loopback. Keep the content security policy, avoid adding external telemetry/scripts, and review all code changes. Bump the service-worker cache version when app assets change. Use a separate origin from unrelated applications where possible.
+
+A supplied SHA-256 mismatch blocks comparison; identical byte fingerprints are explicitly displayed. Three-report comparisons export all pairwise intervals only on request. Derived CTFLab/DevSecOps views from Suite retain the original digest in metadata but have their own distinct file digest.

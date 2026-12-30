@@ -37,7 +37,7 @@ Describe the task, why it matters and an example of the expected result using sy
 Formatting JSON, inspecting links, converting text and masking personal data should not require uploading sensitive inputs to a third-party service. Workbench brings these everyday workflows into one fast, approachable interface that runs directly in your browser.
 
 - **21 utilities** in four categories, with copy, download, examples and chained transformations.
-- **Studio reports:** inspect, fingerprint and compare original security reports locally by explicit row keys, with exportable change summaries.
+- **Studio reports:** inspect, fingerprint and compare two or three security-report snapshots locally by explicit row keys, with expected digest verification, searchable previews and exportable change summaries.
 - **Reusable workflows:** chain up to eight text transformations, load three built-in presets, and save five configurations locally.
 - **Private by design:** tools calculate locally; input/output contents are never written to local storage.
 - **Keyboard-friendly:** press Ctrl/Cmd + K to find a tool. Save favorites and see recently used tool names.

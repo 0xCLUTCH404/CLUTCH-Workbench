@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {parseStudioReport,inspectStudioReport,compareStudioReports,STUDIO_MAX_BYTES} from '../src/studio.js';
+import {parseStudioReport,inspectStudioReport,compareStudioReports,compareStudioTimeline,searchStudioRows,verifyStudioDigest,STUDIO_MAX_BYTES} from '../src/studio.js';
 
 const encode=s=>new TextEncoder().encode(s);
 const fixture=(rows=[],extra={})=>({schema:'clutch-report/v1',title:'Studio report 🌍',columns:['id','value'],rows,metrics:{total:rows.length},chart:{},notes:[],edges:[],metadata:{},...extra});
@@ -65,4 +65,44 @@ test('match composite keys, distinguish missing from null, require unique nonemp
   for(const row of [{value:1},{id:' '},{id:null},{id:{a:1}}]) assert.throws(()=>compareStudioReports(parse([row]),parse([]),['id']),/nonempty scalar/);
   assert.throws(()=>compareStudioReports(a,b,['id','id']),/distinct/);
   assert.throws(()=>compareStudioReports(a,parse([]),['id']),/column sets/);
+});
+
+test('three snapshots distinguish interim changes, reversals and cumulative changes',()=>{
+  const a=parse([{id:1,value:'original'},{id:2,value:'removed'},{id:3,value:'stable'}],{metadata:{scan:'a'}});
+  const b=parse([{id:1,value:'changed'},{id:3,value:'stable'},{id:4,value:'added'}],{metadata:{scan:'b'}});
+  const c=parse([{id:1,value:'original'},{id:2,value:'removed'},{id:4,value:'edited'}],{metadata:{scan:'c'}});
+  const result=compareStudioTimeline([a,b,c],['id']);
+  assert.deepEqual(result.map(x=>[x.from,x.to]),[[0,1],[1,2],[0,2]]);
+  assert.deepEqual(result.map(x=>x.counts),[
+    {Added:1,Removed:1,Modified:1,Unchanged:1},
+    {Added:1,Removed:1,Modified:2,Unchanged:0},
+    {Added:1,Removed:1,Modified:0,Unchanged:2}
+  ]);
+  assert.equal(result[2].changes.find(x=>x.key==='[1]').status,'Unchanged');
+  assert.deepEqual(result[0].changed_sections,['metadata']);
+  assert.throws(()=>compareStudioTimeline([a,b,parse([{id:1},{id:1}])],['id']),/Duplicate/);
+  assert.throws(()=>compareStudioTimeline([a],['id']),/two or three/);
+  assert.equal(compareStudioTimeline([a,a],['id'])[0].counts.Unchanged,3);
+});
+test('search retains original row references and matches full untruncated values',()=>{
+  const report=parse([{id:1,value:'a'},{id:2,value:{nested:'MATCH'}},{id:3,value:'prefix'+ 'x'.repeat(300)+'TAIL'}]);
+  assert.deepEqual(searchStudioRows(report,'match').map(x=>x.number),[2]);
+  assert.deepEqual(searchStudioRows(report,'tail').map(x=>x.number),[3]);
+  assert.deepEqual(searchStudioRows(report,'2').map(x=>x.number),[2]);
+  assert.equal(searchStudioRows(report,'absent').length,0);
+});
+test('expected SHA-256 checks exact hex and accepts case-normalized values',()=>{
+  const hash='ab'.repeat(32);
+  assert.equal(verifyStudioDigest(hash,hash.toUpperCase()),true);
+  assert.equal(verifyStudioDigest(hash,'0'.repeat(64)),false);
+  assert.throws(()=>verifyStudioDigest(hash,'wrong'),/64 hexadecimal/);
+});
+test('reject silent decimal rounding and underflow; accept equivalent notation',()=>{
+  const base=JSON.stringify(fixture([{id:'one',value:1}]));
+  for(const token of ['1.0000000000000001','1e-999','0.10000000000000001','2.22507385850720140001e-308']){
+    assert.throws(()=>parseStudioReport(encode(base.replace('"value":1','"value":'+token))),/range/);
+  }
+  for(const token of ['1.0000','1e0','0.10','1.25e-2','-0']){
+    assert.equal(parseStudioReport(encode(base.replace('"value":1','"value":'+token))).rows[0].value===Number(token),true);
+  }
 });

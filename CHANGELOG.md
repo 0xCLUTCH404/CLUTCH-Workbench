@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Compare up to three ordered snapshots, flag duplicate bytes and expected-digest mismatches, search original rows and changes, and export interval-aware JSON.
+- Detect silent decimal rounding and underflow, correct relationship heading order and preserve local-only/offline processing.
+
 - Add local Studio report inspection, exact-byte SHA-256 fingerprints, and explicit-key row comparison.
 - Paginated report and relationship previews, original row references, JSON comparison export, strict validation and offline support.
 

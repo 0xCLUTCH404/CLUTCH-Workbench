@@ -81,6 +81,30 @@ with sync_playwright() as p:
  assert comparison['schema']=='clutch-report-comparison/v1'
  assert comparison['counts']=={'Added':1,'Removed':1,'Modified':1,'Unchanged':0}
  assert comparison['baseline']['sha256']==digest
+ page.get_by_label('Search report rows').fill('removed')
+ expect(page.locator('.studio-panel').filter(has=page.get_by_role('heading',name='Report preview',exact=True)).locator('tbody tr')).to_have_count(1)
+ page.get_by_label('Expected SHA-256 — Baseline (optional)').fill('0'*64)
+ expect(page.get_by_text('SHA-256 mismatch; comparison blocked.',exact=True)).to_be_visible()
+ expect(page.get_by_role('button',name='Compare reports')).to_have_count(0)
+ page.get_by_label('Expected SHA-256 — Baseline (optional)').fill(digest)
+ expect(page.get_by_text('SHA-256 matches the expected digest.',exact=True)).to_be_visible()
+ upload_studio('Follow-up report (optional)',[{'id':1,'value':'PRIVATE <img src=bad>'},{'id':2,'value':'removed'}])
+ expect(page.get_by_text('Identical report bytes detected:',exact=False)).to_be_visible()
+ page.get_by_label('Key column 1').select_option(label='id')
+ page.get_by_role('button',name='Compare reports').click()
+ page.get_by_label('Comparison interval').select_option('2')
+ assert page.locator('.studio-count strong').all_text_contents()==['0','0','0','2']
+ page.get_by_label('Comparison interval').select_option('1')
+ expect(page.locator('.studio-counts')).to_contain_text('Modified')
+ page.get_by_label('Search comparison rows').fill('[1]')
+ expect(page.locator('.studio-panel').last.locator('tbody tr')).to_have_count(1)
+ with page.expect_download() as downloaded:
+  page.get_by_role('button',name='Export comparison JSON').click()
+ series=json.loads(Path(downloaded.value.path()).read_text())
+ assert series['schema']=='clutch-report-comparison/v2'
+ assert len(series['reports'])==3 and len(series['intervals'])==3
+ assert series['intervals'][2]['counts']=={'Added':0,'Removed':0,'Modified':0,'Unchanged':2}
+
  page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(300);assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
  page.set_viewport_size({'width':1440,'height':1000})
  page.get_by_role('button',name='Clear current report').click();expect(page.locator('.studio-counts')).to_have_count(0)
