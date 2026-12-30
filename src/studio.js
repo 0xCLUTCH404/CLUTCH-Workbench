@@ -63,8 +63,14 @@ function strictJSON(input){
   }
   const doc=value();skip();if(i!==input.length)fail('Unexpected trailing JSON data.');return doc;
 }
+// Studio's Python validator counts Unicode code points, not UTF-16 code units.
+function exceedsCodePoints(value,max){
+  if(value.length<=max)return false;
+  let count=0;for(const _ of value){if(++count>max)return true;}
+  return false;
+}
 function text(value,label,max,{empty=false,control=true}={}){
-  if(typeof value!=='string'||value.length>max||(!empty&&!value.trim())||!validUnicode(value)||(!control&&/[\x00-\x1f\x7f]/.test(value)))fail('Invalid '+label+'.');
+  if(typeof value!=='string'||exceedsCodePoints(value,max)||(!empty&&!value.trim())||!validUnicode(value)||(!control&&/[\x00-\x1f\x7f]/.test(value)))fail('Invalid '+label+'.');
 }
 function list(value,label,max){if(!Array.isArray(value)||value.length>max)fail('Invalid '+label+' (limit '+max+').');return value}
 function object(value,label,max){if(!plain(value)||Object.keys(value).length>max)fail('Invalid '+label+'.');return value}

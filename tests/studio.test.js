@@ -106,3 +106,11 @@ test('reject silent decimal rounding and underflow; accept equivalent notation',
     assert.equal(parseStudioReport(encode(base.replace('"value":1','"value":'+token))).rows[0].value===Number(token),true);
   }
 });
+
+test('matches Studio Unicode code-point length limits for non-BMP text',()=>{
+  const title='🌍'.repeat(240);
+  const value='🌍'.repeat(16384);
+  assert.equal(parse([{id:'one',value}],{title}).title,title);
+  assert.throws(()=>parse([],{title:title+'🌍'}),/Invalid title/);
+  assert.throws(()=>parse([{id:'one',value:value+'🌍'}]),/Invalid cell value/);
+});
