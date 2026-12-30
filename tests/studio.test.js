@@ -1,0 +1,68 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {parseStudioReport,inspectStudioReport,compareStudioReports,STUDIO_MAX_BYTES} from '../src/studio.js';
+
+const encode=s=>new TextEncoder().encode(s);
+const fixture=(rows=[],extra={})=>({schema:'clutch-report/v1',title:'Studio report 🌍',columns:['id','value'],rows,metrics:{total:rows.length},chart:{},notes:[],edges:[],metadata:{},...extra});
+const parse=(rows,extra)=>parseStudioReport(encode(JSON.stringify(fixture(rows,extra))));
+test('valid report preserves typed values and hashes exact UTF-8 bytes including BOM and CRLF',async()=>{
+  const text='\ufeff'+JSON.stringify(fixture([{id:'α',value:{nested:['🌍',true,null,0]}}]),null,2).replaceAll('\n','\r\n');
+  const bytes=encode(text),result=await inspectStudioReport(bytes);
+  assert.equal(result.sha256,createHash('sha256').update(bytes).digest('hex'));
+  assert.equal(result.bytes,bytes.length);assert.equal(result.report.title,'Studio report 🌍');
+  assert.deepEqual(result.report.rows[0].value.nested,['🌍',true,null,0]);
+});
+test('reject duplicate keys, malformed UTF-8, surrogate and numeric precision loss',()=>{
+  const base=JSON.stringify(fixture([{id:'one',value:1}]));
+  for(const [text,pattern] of [
+    [base.replace('"value":1','"value":1,"value":2'),/Duplicate/],
+    [base.replace('"value":1','"value":{"a":1,"a":2}'),/Duplicate/],
+    [base.replace('"value":1','"value":9007199254740993'),/range/],
+    [base.replace('"value":1','"value":1e999'),/range/],
+    [base.replace('"value":1','"value":"\\ud800"'),/Unicode/],
+    [base+' {}',/trailing/],
+  ]) assert.throws(()=>parseStudioReport(encode(text)),pattern);
+  assert.throws(()=>parseStudioReport(Uint8Array.of(0xff)),/UTF-8/);
+  assert.throws(()=>parseStudioReport(new Uint8Array(STUDIO_MAX_BYTES+1)),/8 MiB/);
+});
+test('strict schema, columns, caps, nesting, chart and edges',()=>{
+  for(const [rows,extra,pattern] of [
+    [[],{schema:'clutch-lab/v1'},/format/],
+    [[],{extra:1},/format/],
+    [[],{columns:[]},/Columns/],
+    [[],{columns:['id','id']},/unique/],
+    [[{unexpected:1}],{},/Undeclared/],
+    [[{id:'one',value:{a:{b:{c:{d:1}}}}}],{},/nesting/],
+    [[],{chart:{bad:-1}},/Chart/],
+    [[],{edges:[['source','target']]},/edge/],
+    [Array.from({length:20001},()=>({id:1})),{},/rows/],
+  ]) assert.throws(()=>parse(rows,extra),pattern);
+});
+test('dangerous property names are only inert own data',()=>{
+  const doc=parse([], {columns:['__proto__']});
+  assert.equal(Object.getPrototypeOf(doc),null);
+  const p=parseStudioReport(encode(JSON.stringify(fixture([],{columns:['__proto__']})).replace('"rows":[]','"rows":[{"__proto__":{"polluted":true}}]')));
+  assert.equal(p.rows[0].__proto__.polluted,true);
+  assert.equal({}.polluted,undefined);
+});
+test('row matching detects additions, removals, changes and unchanged despite ordering',()=>{
+  const before=parse([{id:1,value:{b:2,a:1}},{id:2,value:null},{id:3,value:'old'},{id:'4',value:'text'}]);
+  const after=parse([{id:3,value:'new'},{id:1,value:{a:1,b:2}},{id:4,value:'numeric'},{id:'4',value:'text'}],{columns:['value','id']});
+  const result=compareStudioReports(before,after,['id']);
+  assert.deepEqual(result.counts,{Added:1,Removed:1,Modified:1,Unchanged:2});
+  assert.deepEqual(result.changes.find(x=>x.key==='[3]'),{key:'[3]',status:'Modified',before:3,after:1,changed_columns:['value']});
+  assert.equal(result.changes.find(x=>x.key==='[1]').after,2);
+});
+test('match composite keys, distinguish missing from null, require unique nonempty scalar keys',()=>{
+  const extra={columns:['id','group','value']};
+  const a=parse([{id:1,group:'a'},{id:1,group:'b',value:0}],extra);
+  const b=parse([{id:1,group:'b',value:0},{id:1,group:'a',value:null}],extra);
+  assert.throws(()=>compareStudioReports(a,b,['id']),/Duplicate/);
+  const result=compareStudioReports(a,b,['id','group']);
+  assert.equal(result.counts.Modified,1);assert.equal(result.counts.Unchanged,1);
+  assert.deepEqual(result.changes[0].changed_columns,['value']);
+  for(const row of [{value:1},{id:' '},{id:null},{id:{a:1}}]) assert.throws(()=>compareStudioReports(parse([row]),parse([]),['id']),/nonempty scalar/);
+  assert.throws(()=>compareStudioReports(a,b,['id','id']),/distinct/);
+  assert.throws(()=>compareStudioReports(a,parse([]),['id']),/column sets/);
+});

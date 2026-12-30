@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The latest main branch and current 0.2.x release receive best-effort fixes.
+The latest main branch and current 0.3.x release receive best-effort fixes.
 
 ## Reporting vulnerabilities
 
@@ -15,6 +15,8 @@ Workbench is not a security boundary against malicious browser extensions, compr
 Imported workflow recipes are limited to 16 KiB and strictly validated against the supported format. They contain only supported tool IDs and predefined options; importing does not execute or persist a recipe. Review imported configurations before running them with sensitive inputs.
 
 The masker is not a data-loss prevention system and JWT inspection is not validation. Regex work is isolated and bounded. File and text input sizes are capped. CSV conversion output and each workflow step output are bounded. Output is displayed as text, not executable markup.
+
+Studio exports are untrusted data: a bounded, duplicate-rejecting JSON parser checks the complete schema, UTF-8 and numeric safety. Reports are inspected in memory and never saved to browser storage. The comparison export contains selected key values and row references, which may be sensitive; exporting requires an explicit action. SHA-256 records byte identity, not author authenticity. Row comparison is not vulnerability validation.
 
 ## Secure deployment
 
