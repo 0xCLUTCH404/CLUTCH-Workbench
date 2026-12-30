@@ -8,6 +8,10 @@
   <p><a href="https://github.com/0xCLUTCH404/CLUTCH-Workbench/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/0xCLUTCH404/CLUTCH-Workbench/actions/workflows/ci.yml/badge.svg"></a> <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-ff3d4d"></a> <img alt="Local-first" src="https://img.shields.io/badge/privacy-local--first-16161a"></p>
 </div>
 
+## Windows portable (desktop and laptop)
+
+The Windows build is a single `CLUTCH-Workbench.exe` with embedded local assets. Download the latest verified package from [Releases](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases) or the [Windows build workflow](https://github.com/0xCLUTCH404/CLUTCH-Workbench/actions/workflows/desktop-windows.yml), verify `SHA256SUMS.txt`, and launch the executable. It opens your default browser at `http://127.0.0.1:4173/`. No Node.js or Python installation is needed for the packaged version. Close the console or press Ctrl+C to stop the local service. If the port is occupied, the launcher refuses to start; choose another local port with `--port 4174`. Browser preferences are scoped to that address. The executable is unsigned; the web/PWA edition remains available.
+
 ## Preview
 
 <a href="https://0xclutch404.github.io/CLUTCH-Workbench/"><img src="assets/screenshots/overview.webp" alt="Workbench 0.1.2 dashboard with local-first utilities and custom CLUTCH artwork"></a>
