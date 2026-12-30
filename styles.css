@@ -64,3 +64,10 @@
 .studio-notice:empty{display:none}
 @media(max-width:1100px){.studio-files{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.studio-files{grid-template-columns:1fr}}
+
+/* Keep intrinsic table widths inside their own scrolling viewport, not the page. */
+.studio-root,.studio-panel{grid-template-columns:minmax(0,1fr)}
+.studio-root>*,.studio-panel>*,.studio-panel .control,.studio-panel details{min-width:0;max-width:100%}
+.studio-panel .secondary,.studio-panel .primary{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.studio-table-wrap{width:100%;overscroll-behavior-x:contain}
+@media(max-width:720px){.studio-toolbar .control{flex:1 1 100%;min-width:0}.studio-count{padding:10px}}

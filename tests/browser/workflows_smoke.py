@@ -105,7 +105,11 @@ with sync_playwright() as p:
  assert len(series['reports'])==3 and len(series['intervals'])==3
  assert series['intervals'][2]['counts']=={'Added':0,'Removed':0,'Modified':0,'Unchanged':2}
 
- page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(300);assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ for width in (320,390,768):
+  page.set_viewport_size({'width':width,'height':844});page.wait_for_timeout(300)
+  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),page.evaluate('({viewport:innerWidth,document:document.documentElement.scrollWidth})')
+  assert page.locator('.studio-table-wrap').count()>0
+  assert page.evaluate("Array.from(document.querySelectorAll('.studio-table-wrap')).every(e=>e.getBoundingClientRect().right<=innerWidth+1)")
  page.set_viewport_size({'width':1440,'height':1000})
  page.get_by_role('button',name='Clear current report').click();expect(page.locator('.studio-counts')).to_have_count(0)
  page.reload();expect(page.locator('.studio-hash')).to_have_count(0)
