@@ -33,3 +33,13 @@ Use synthetic examples first. Masking common identifiers does not guarantee anon
 ## Offline
 
 After the first successful load and service worker installation, the static shell can be reused offline if the browser retains the cache. Use your browser's install option where available. To reset preferences and cached content, clear site data using browser settings.
+
+## Inspect and compare Studio reports
+
+Open **Studio reports** and select a baseline `clutch-report/v1` JSON export (up to 8 MiB and 20,000 rows). Workbench computes SHA-256 over the exact uploaded bytes, displays a paginated preview and lists available metrics, notes, metadata and relationship edges. Long cell previews are shortened; the original file is never modified.
+
+Enter an independently known SHA-256 value if available. A mismatch or malformed digest blocks comparison. Identical file bytes across slots are explicitly flagged, but can be compared to confirm no changes. Search report rows and comparison rows without changing original row numbering.
+
+To compare, select a second report with the same set of columns; optionally load a third follow-up report. Three reports expose all three pairwise intervals (baseline→current, current→follow-up and baseline→follow-up), preserving reversals instead of conflating them. Choose one to three shared columns whose combined values uniquely identify each row in both exports. Missing, null, empty, nonscalar or duplicate keys cause a validation error. Results distinguish added, removed, modified and unchanged rows, preserve their original one-based row numbers, and identify changed columns. Choose a status filter or explicitly export the complete comparison as JSON. Order-only changes in rows, columns or object properties do not count as modifications.
+
+Comparison uses decoded JSON values under browser number precision; unsafe integral values, silent decimal rounding and underflow are rejected. Changes to the title, relationships, metadata, chart, notes and metrics are flagged separately from row changes. Two-report exports retain comparison schema v1; three-report exports use v2 with all three intervals. For DevSecOps and CTFLab native JSON, first import the original into Suite and use its derived Studio view; CTFLab results are labeled as synthetic training. The digest identifies bytes, not the publisher or truth of the report. Reports are not executed, uploaded or persisted; leaving the page or clearing a file removes its active in-memory state. Comparison exports may include sensitive identifiers and must be reviewed before sharing.

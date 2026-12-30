@@ -57,9 +57,66 @@ with sync_playwright() as p:
  page.get_by_label('Input',exact=True).fill('changed during digest');page.evaluate('window.finishDigest()');page.evaluate('window.restoreDigest()')
  assert page.get_by_label('Output',exact=True).input_value()==''
  assert page.get_by_role('button',name='Run tool').is_enabled()
+ page.goto(base+'/#studio');page.wait_for_selector('h1:text-is("Studio reports")')
+ def studio_fixture(rows):
+  return {'schema':'clutch-report/v1','title':'Example Studio report','columns':['id','value'],'rows':rows,'metrics':{},'chart':{},'notes':[],'edges':[],'metadata':{}}
+ def upload_studio(label,rows):
+  raw=json.dumps(studio_fixture(rows)).encode()
+  page.get_by_label(label,exact=True).set_input_files({'name':'report.json','mimeType':'application/json','buffer':raw})
+  return hashlib.sha256(raw).hexdigest()
+ digest=upload_studio('Baseline report',[{'id':1,'value':'PRIVATE <img src=bad>'},{'id':2,'value':'removed'}])
+ expect(page.locator('.studio-hash').first).to_contain_text(digest)
+ upload_studio('Current report',[{'id':1,'value':'changed'},{'id':3,'value':'added'}])
+ expect(page.locator('.studio-hash')).to_have_count(2)
+ assert page.locator('.studio-table img').count()==0
+ page.get_by_label('Key column 1').select_option(label='id')
+ page.get_by_role('button',name='Compare reports').click()
+ expect(page.locator('.studio-counts')).to_contain_text('Modified')
+ assert page.locator('.studio-count strong').all_text_contents()==['1','1','1','0']
+ page.get_by_label('Change filter').select_option('Modified')
+ expect(page.locator('.studio-panel').last.locator('tbody tr')).to_have_count(1)
+ with page.expect_download() as downloaded:
+  page.get_by_role('button',name='Export comparison JSON').click()
+ comparison=json.loads(Path(downloaded.value.path()).read_text())
+ assert comparison['schema']=='clutch-report-comparison/v1'
+ assert comparison['counts']=={'Added':1,'Removed':1,'Modified':1,'Unchanged':0}
+ assert comparison['baseline']['sha256']==digest
+ page.get_by_label('Search report rows').fill('removed')
+ expect(page.locator('.studio-panel').filter(has=page.get_by_role('heading',name='Report preview',exact=True)).locator('tbody tr')).to_have_count(1)
+ page.get_by_label('Expected SHA-256 — Baseline (optional)').fill('0'*64)
+ expect(page.get_by_text('SHA-256 mismatch; comparison blocked.',exact=True)).to_be_visible()
+ expect(page.get_by_role('button',name='Compare reports')).to_have_count(0)
+ page.get_by_label('Expected SHA-256 — Baseline (optional)').fill(digest)
+ expect(page.get_by_text('SHA-256 matches the expected digest.',exact=True)).to_be_visible()
+ upload_studio('Follow-up report (optional)',[{'id':1,'value':'PRIVATE <img src=bad>'},{'id':2,'value':'removed'}])
+ expect(page.get_by_text('Identical report bytes detected:',exact=False)).to_be_visible()
+ page.get_by_label('Key column 1').select_option(label='id')
+ page.get_by_role('button',name='Compare reports').click()
+ page.get_by_label('Comparison interval').select_option('2')
+ assert page.locator('.studio-count strong').all_text_contents()==['0','0','0','2']
+ page.get_by_label('Comparison interval').select_option('1')
+ expect(page.locator('.studio-counts')).to_contain_text('Modified')
+ page.get_by_label('Search comparison rows').fill('[1]')
+ expect(page.locator('.studio-panel').last.locator('tbody tr')).to_have_count(1)
+ with page.expect_download() as downloaded:
+  page.get_by_role('button',name='Export comparison JSON').click()
+ series=json.loads(Path(downloaded.value.path()).read_text())
+ assert series['schema']=='clutch-report-comparison/v2'
+ assert len(series['reports'])==3 and len(series['intervals'])==3
+ assert series['intervals'][2]['counts']=={'Added':0,'Removed':0,'Modified':0,'Unchanged':2}
+
+ for width in (320,390,768):
+  page.set_viewport_size({'width':width,'height':844});page.wait_for_timeout(300)
+  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),page.evaluate('({viewport:innerWidth,document:document.documentElement.scrollWidth})')
+  assert page.locator('.studio-table-wrap').count()>0
+  assert page.evaluate("Array.from(document.querySelectorAll('.studio-table-wrap')).every(e=>e.getBoundingClientRect().right<=innerWidth+1)")
+ page.set_viewport_size({'width':1440,'height':1000})
+ page.get_by_role('button',name='Clear current report').click();expect(page.locator('.studio-counts')).to_have_count(0)
+ page.reload();expect(page.locator('.studio-hash')).to_have_count(0)
  page.evaluate("""() => {localStorage.setItem('clutch:favorites','{}');localStorage.setItem('clutch:recent','true')}""")
  page.goto(base+'/#workflows');page.reload();page.wait_for_selector('h1:text-is("Workflows")')
  page.evaluate('navigator.serviceWorker.ready');page.wait_for_function('() => navigator.serviceWorker.controller !== null');ctx.set_offline(True);page.reload();page.wait_for_selector('h1:text-is("Workflows")');page.get_by_role('button',name='Example',exact=True).click();page.get_by_role('button',name='Run workflow').click();page.wait_for_selector('.status.success')
+ page.goto(base+'/#studio');page.reload();page.wait_for_selector('h1:text-is("Studio reports")');digest=upload_studio('Baseline report',[{'id':1,'value':'offline'}]);expect(page.locator('.studio-hash')).to_contain_text(digest)
  assert not errors,errors
  assert all('PRIVATE' not in url and not data for url,data in requests)
  assert not any('PRIVATE' in v for v in page.evaluate('Object.values(localStorage)'))

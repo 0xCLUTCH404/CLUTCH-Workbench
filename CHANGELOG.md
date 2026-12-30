@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Compare up to three ordered snapshots, flag duplicate bytes and expected-digest mismatches, search original rows and changes, and export interval-aware JSON.
+- Detect silent decimal rounding and underflow, correct relationship heading order and preserve local-only/offline processing.
+
+- Add local Studio report inspection, exact-byte SHA-256 fingerprints, and explicit-key row comparison.
+- Paginated report and relationship previews, original row references, JSON comparison export, strict validation and offline support.
+
 ## 0.3.1 — 2026-12-29
 
 - Preserve leading Unicode BOM characters when decoding UTF-8 Base64 and hexadecimal text.
