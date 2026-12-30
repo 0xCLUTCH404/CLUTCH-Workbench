@@ -1,0 +1,35 @@
+name: Windows desktop
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_windows_launcher.py -v
+      - run: python -m pip install pyinstaller==6.14.2
+      - name: Package portable Windows application
+        run: python -m PyInstaller --clean --noconfirm --onefile --name CLUTCH-Workbench --add-data "index.html;." --add-data "styles.css;." --add-data "sw.js;." --add-data "manifest.webmanifest;." --add-data "icon.png;." --add-data "icon-192.png;." --add-data "src;src" --add-data "assets/icons;assets/icons" windows_launcher.py
+      - name: Smoke test exact portable application
+        run: python tests/packaged_launcher_smoke.py dist/CLUTCH-Workbench.exe
+      - name: Generate checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash '.\dist\CLUTCH-Workbench.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  CLUTCH-Workbench.exe" | Set-Content -Encoding ascii '.\dist\SHA256SUMS.txt'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CLUTCH-Workbench-Windows
+          path: |
+            dist/CLUTCH-Workbench.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
