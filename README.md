@@ -8,13 +8,13 @@
   <p><a href="https://github.com/0xCLUTCH404/CLUTCH-Workbench/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/0xCLUTCH404/CLUTCH-Workbench/actions/workflows/ci.yml/badge.svg"></a> <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-ff3d4d"></a> <img alt="Local-first" src="https://img.shields.io/badge/privacy-local--first-16161a"></p>
 </div>
 
-## Windows portable (desktop and laptop)
+## Current release — 0.3.1 Studio preview
 
-The Windows build is a single `CLUTCH-Workbench.exe` with embedded local assets. Download the latest verified package from [Releases](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases) or the [Windows build workflow](https://github.com/0xCLUTCH404/CLUTCH-Workbench/actions/workflows/desktop-windows.yml), verify `SHA256SUMS.txt`, and launch the executable. It opens your default browser at `http://127.0.0.1:4173/`. No Node.js or Python installation is needed for the packaged version. Close the console or press Ctrl+C to stop the local service. If the port is occupied, the launcher refuses to start; choose another local port with `--port 4174`. Browser preferences are scoped to that address. The executable is unsigned; the web/PWA edition remains available.
+**Windows x64 (desktop and laptop):** [Download CLUTCH-Workbench.exe](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2026-12-30/CLUTCH-Workbench.exe) · [SHA256SUMS.txt](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2026-12-30/SHA256SUMS.txt) · [Release details](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/tag/desktop-preview-2026-12-30). Verify the checksum before running. The portable executable is unsigned; source files are for developers. The executable starts a local browser workspace; no separate Python or Node.js runtime installation is needed for the packaged build.
 
-## Preview
+It opens your default browser at `http://127.0.0.1:4173/`. Close the console or press Ctrl+C to stop the local service. If the port is occupied, choose another with `--port 4174`. Browser preferences are scoped to that address. The web/PWA edition remains available.
 
-<a href="https://0xclutch404.github.io/CLUTCH-Workbench/"><img src="assets/screenshots/overview.webp" alt="Workbench 0.1.2 dashboard with local-first utilities and custom CLUTCH artwork"></a>
+## Tool catalog
 
 <details>
 <summary>Explore all 21 tools and their custom icons</summary>
@@ -87,7 +87,7 @@ npm test
 3. Choose Base64 converter in **Send result to** and click **Use output**.
 4. Copy or save the encoded result. Workbench does not retain the previous input.
 
-### Reusable workflows (v0.3.0)
+### Reusable workflows
 
 Open **Workflows** in the sidebar. Load a preset or assemble up to eight ordered steps from 17 compatible text tools, configure each step, and run the entire sequence. For example, choose **JSON fingerprint** to compact JSON and calculate its SHA-256 digest; or **Clean and sort lines** to remove blanks and duplicates before sorting. Copy or save the final text. Save up to five workflow configurations for later use; only approved tool IDs and predefined options are stored, never input or output. File hashing, generators, regex and two-input comparison remain separate tools. Each workflow input, intermediate and final result is limited to 250,000 characters.
 

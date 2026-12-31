@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           repo="$GITHUB_REPOSITORY"
           test "$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          gh api "repos/$repo/compare/$SOURCE_SHA...$GITHUB_SHA" | jq -e '(.status == "ahead" or .status == "identical") and ([.files[].filename] | all(. == "README.md" or . == ".github/workflows/publish-desktop-preview.yml" or . == ".github/workflows/validate-desktop-preview.yml"))'
+          gh api "repos/$repo/compare/$SOURCE_SHA...$GITHUB_SHA" | jq -e '(.status == "ahead" or .status == "identical") and ([.files[].filename] | all(. == "README.md" or . == "CHANGELOG.md" or . == ".github/workflows/publish-desktop-preview.yml" or . == ".github/workflows/validate-desktop-preview.yml" or . == "docs/README.fr.md" or . == "assets/screenshots/overview.webp"))'
           for pair in $REQUIRED_RUNS; do
             run="${pair%%:*}"
             workflow="${pair#*:}"
@@ -50,7 +50,7 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      OLD_PREVIEWS: 'v0.1.2 v0.1.1 v0.1.0'
+      OLD_PREVIEWS: 'v0.1.2 v0.1.1 v0.1.0 v0.3.0'
     steps:
       - name: Download and independently check the verified executable
         shell: bash
@@ -84,7 +84,11 @@ jobs:
           for old in $OLD_PREVIEWS; do
             test "$old" != "$TAG"
             if grep -Fxq -- "$old" <<< "$existing"; then
+              if [[ "$old" == "v0.3.0" ]]; then
+                # The old source-only release entry is superseded; preserve its tag.
+                gh release view "$old" --repo "$repo" --json assets | jq -e '.assets | length == 0'
+              fi
               gh release delete "$old" --repo "$repo" --yes
             fi
           done
-          # Never delete Git tags, commit history, source files, stable releases or unrelated assets.
+          # Never delete Git tags, commit history, source files or unrelated assets.

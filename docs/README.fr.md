@@ -1,10 +1,10 @@
 # CLUTCH Workbench
 
+**Version actuelle : 0.3.1 Studio.** [Télécharger l’exécutable Windows x64](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2026-12-30/CLUTCH-Workbench.exe) · [SHA256SUMS.txt](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2026-12-30/SHA256SUMS.txt). Vérifiez la somme avant exécution. Le logiciel est non signé.
+
 Une boîte à outils locale et gratuite pour les développeurs, étudiants, professionnels et internautes. 21 outils : JSON, CSV, comparaison de texte, hachage SHA, mots de passe, UUID, inspection de JWT et d'URL, masquage de données, conversions et expressions régulières.
 
 ## Aperçu
-
-[![Interface de Workbench 0.1.2](../assets/screenshots/overview.webp)](https://0xclutch404.github.io/CLUTCH-Workbench/)
 
 [Voir les captures du catalogue complet](../README.md#preview).
 
@@ -30,7 +30,7 @@ npm start
 
 Ouvre http://localhost:4173 dans ton navigateur. Aucune inscription et aucune clé API. Les outils calculent localement. Les préférences (thème, favoris, identifiants des outils récents, configurations de workflows enregistrées) sont conservées sur l'appareil, mais pas les données traitées.
 
-## Nouveauté : Workflows (v0.3.0)
+## Workflows
 
 Enchaîne jusqu'à huit transformations parmi 17 outils compatibles. Choisis l'un des trois modèles ou compose ton propre workflow : par exemple compacter du JSON puis calculer son empreinte SHA-256, ou supprimer les lignes vides, dédupliquer et trier un texte. Tu peux conserver jusqu'à cinq configurations localement, sans enregistrer les entrées ni les résultats. Chaque étape est limitée à 250 000 caractères. Les générateurs, le hachage de fichiers, les regex et la comparaison de deux textes restent disponibles séparément.
 
