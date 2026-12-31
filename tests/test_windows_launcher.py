@@ -3,7 +3,7 @@ import http.client
 import re
 import threading
 import unittest
-from windows_launcher import PUBLIC, ROOT, create_server
+from scripts.windows_launcher import PUBLIC, ROOT, create_server
 
 
 class LauncherTests(unittest.TestCase):
