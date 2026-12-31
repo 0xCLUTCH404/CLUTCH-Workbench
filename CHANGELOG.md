@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 Studio preview — 30 December 2026
 
 - Compare up to three ordered snapshots, flag duplicate bytes and expected-digest mismatches, search original rows and changes, and export interval-aware JSON.
 - Detect silent decimal rounding and underflow, correct relationship heading order and preserve local-only/offline processing.
