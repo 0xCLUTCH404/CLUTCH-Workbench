@@ -105,7 +105,7 @@ Open **Workflows** in the sidebar. Load a preset or assemble up to eight ordered
 
 ## Architecture & quality
 
-See [architecture](ARCHITECTURE.md), [security policy](SECURITY.md), [contributing guide](CONTRIBUTING.md), [changelog](CHANGELOG.md), and [usage guide](docs/USAGE.md). The CI runs the Node.js regression suite, source syntax checks and a Chromium workflow smoke test. No external runtime libraries.
+See [architecture](docs/ARCHITECTURE.md), [security policy](SECURITY.md), [contributing guide](CONTRIBUTING.md), [changelog](CHANGELOG.md), and [usage guide](docs/USAGE.md). The CI runs the Node.js regression suite, source syntax checks and a Chromium workflow smoke test. No external runtime libraries.
 
 ## Roadmap
 

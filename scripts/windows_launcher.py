@@ -6,7 +6,7 @@ import sys
 from urllib.parse import unquote, urlsplit
 import webbrowser
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
 CORE = {
     "index.html", "styles.css", "sw.js", "manifest.webmanifest", "icon.png",
     "icon-192.png", "src/app.js", "src/icons.js", "src/tools.js",
