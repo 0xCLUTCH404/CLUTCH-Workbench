@@ -3,7 +3,8 @@ import http.client
 import re
 import threading
 import unittest
-from scripts.windows_launcher import PUBLIC, ROOT, create_server
+from unittest.mock import patch
+from scripts.windows_launcher import PUBLIC, ROOT, create_server, main
 
 
 class LauncherTests(unittest.TestCase):
@@ -42,6 +43,15 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(self.request("GET", path)[0], 404, path)
         self.assertEqual(self.request("GET", "/", {"Host": "example.test"})[0], 400)
         self.assertEqual(self.request("POST", "/")[0], 405)
+
+
+class CatalogLauncherTests(unittest.TestCase):
+    @patch("scripts.windows_launcher.create_server")
+    @patch("scripts.seclists_catalog.gui")
+    def test_reference_catalog_never_starts_http_server(self, gui, server):
+        self.assertEqual(main(["--reference-catalog"]), 0)
+        gui.assert_called_once_with()
+        server.assert_not_called()
 
 
 if __name__ == "__main__":
