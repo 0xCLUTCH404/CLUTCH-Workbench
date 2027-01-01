@@ -122,3 +122,7 @@ See [architecture](docs/ARCHITECTURE.md), [security policy](SECURITY.md), [contr
 The product concept and utility breadth were inspired by [CyberChef](https://github.com/gchq/CyberChef), [IT-Tools](https://github.com/CorentinTh/it-tools), and [DevToys](https://github.com/DevToys-app/DevToys). This is an independently implemented project with original interface and code; it is not affiliated with those projects. AI assistance was used during development.
 
 MIT © 2026 0xCLUTCH404. If it is useful to you, consider starring the repository or contributing a real improvement.
+
+## Local reference catalog
+
+Inventory a locally installed SecLists-compatible reference library by file metadata and SHA-256, with duplicate detection and JSON comparison. See the [catalog guide](docs/SECLISTS.md). No data is bundled or transmitted.
