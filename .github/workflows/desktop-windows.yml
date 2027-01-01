@@ -16,6 +16,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p test_windows_launcher.py -v
+      - name: Exercise reference catalog desktop interface
+        run: python tests/gui_catalog_smoke.py
       - name: Install pinned packaging dependencies in an isolated environment
         shell: pwsh
         run: |
