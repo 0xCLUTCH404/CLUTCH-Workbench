@@ -82,7 +82,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=4173, help="Local loopback port")
     parser.add_argument("--no-browser", action="store_true", help="Do not launch a browser")
+    parser.add_argument("--reference-catalog", action="store_true", help="Open the offline reference library catalog instead of the browser")
     args = parser.parse_args(argv)
+    if args.reference_catalog:
+        if __package__:
+            from . import seclists_catalog
+        else:
+            import seclists_catalog
+        seclists_catalog.gui()
+        return 0
     if not 1024 <= args.port <= 65535:
         parser.error("Choose a port between 1024 and 65535")
     try:

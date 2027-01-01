@@ -1,10 +1,10 @@
 # Local reference catalog (SecLists compatible)
 
-This optional, source-only tool inventories locally installed reference libraries, including [SecLists](https://github.com/danielmiessler/SecLists), without copying or exposing entries. It is not a scanner, password testing utility, downloader or exploit runner. No connections are made.
+This optional tool inventories locally installed reference libraries, including [SecLists](https://github.com/danielmiessler/SecLists), without copying or exposing entries. It is not a scanner, password testing utility, downloader or exploit runner. No connections are made.
 
 ## Run
 
-Requires Python 3.10+ and, for the optional desktop window, Tk. From the repository root:
+The packaged Windows executable can open the offline catalog with `CLUTCH-Workbench.exe --reference-catalog` (PowerShell: `.\\CLUTCH-Workbench.exe --reference-catalog`). It opens a Tk window instead of starting the local browser server. From source, Python 3.10+ and Tk are required:
 
 ```sh
 python scripts/seclists_catalog.py --gui
@@ -21,4 +21,4 @@ JSON output contains relative filenames, categories, sizes and SHA-256, with dup
 
 The tool skips hidden entries, links/reparse points, unsupported extensions and files over 32 MiB; it limits the inventory to 2,000 files, 10,000 inspected entries and 256 MiB read. Use smaller category directories or filters for large libraries. Reports mark incomplete results; comparison refuses incomplete catalogs. The inventory is not atomic; do not scan folders concurrently modified by an untrusted process. Duplicate detection is by whole-file hash; no files are removed or modified. The JSON manifest is the portable local record, not an automatically refreshed cache.
 
-SecLists is a separate upstream project distributed under its own license; this integration does not redistribute its contents. Obtain resources directly from upstream and review applicable notices. The optional CLI/Tk utility is separate from the existing executable and does not change application network behavior.
+SecLists is a separate upstream project distributed under its own license; this integration does not redistribute its contents. Obtain resources directly from upstream and review applicable notices. The alternate catalog mode never starts the local server and does not change the default application behavior.
