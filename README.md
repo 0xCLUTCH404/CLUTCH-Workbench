@@ -10,7 +10,7 @@
 
 ## Current release — 0.3.1 Studio preview
 
-**Windows x64 (desktop and laptop):** [Download CLUTCH-Workbench.exe](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2026-12-30/CLUTCH-Workbench.exe) · [SHA256SUMS.txt](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2026-12-30/SHA256SUMS.txt) · [Release details](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/tag/desktop-preview-2026-12-30). Verify the checksum before running. The portable executable is unsigned; source files are for developers. The executable starts a local browser workspace; no separate Python or Node.js runtime installation is needed for the packaged build.
+**Windows x64 (desktop and laptop):** [Download CLUTCH-Workbench.exe](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2027-01-01/CLUTCH-Workbench.exe) · [SHA256SUMS.txt](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2027-01-01/SHA256SUMS.txt) · [Release details](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/tag/desktop-preview-2027-01-01). Verify the checksum before running. The portable executable is unsigned; source files are for developers. The executable starts a local browser workspace; no separate Python or Node.js runtime installation is needed for the packaged build.
 
 It opens your default browser at `http://127.0.0.1:4173/`. Close the console or press Ctrl+C to stop the local service. If the port is occupied, choose another with `--port 4174`. Browser preferences are scoped to that address. The web/PWA edition remains available.
 

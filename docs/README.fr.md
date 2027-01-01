@@ -1,6 +1,6 @@
 # CLUTCH Workbench
 
-**Version actuelle : 0.3.1 Studio.** [Télécharger l’exécutable Windows x64](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2026-12-30/CLUTCH-Workbench.exe) · [SHA256SUMS.txt](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2026-12-30/SHA256SUMS.txt). Vérifiez la somme avant exécution. Le logiciel est non signé.
+**Version actuelle : 0.3.1 Studio.** [Télécharger l’exécutable Windows x64](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2027-01-01/CLUTCH-Workbench.exe) · [SHA256SUMS.txt](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2027-01-01/SHA256SUMS.txt). Vérifiez la somme avant exécution. Le logiciel est non signé.
 
 Une boîte à outils locale et gratuite pour les développeurs, étudiants, professionnels et internautes. 21 outils : JSON, CSV, comparaison de texte, hachage SHA, mots de passe, UUID, inspection de JWT et d'URL, masquage de données, conversions et expressions régulières.
 
