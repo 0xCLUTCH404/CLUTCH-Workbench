@@ -10,14 +10,14 @@ concurrency:
   group: desktop-preview-${{ github.repository }}
   cancel-in-progress: false
 env:
-  SOURCE_SHA: 'f22430d706d530898a96f68b0c6983d5dd0baaf2'
-  BUILD_RUN: '53071046481'
-  ARTIFACT_ID: '18373053662'
-  ARTIFACT_DIGEST: 'sha256:b6750105b06070f34dbaa3939d182eea306809de611f41a5a383698b2ecbbe1f'
+  SOURCE_SHA: 'bdc34318dcae309cdbebe195206863343f9900ad'
+  BUILD_RUN: '53197574874'
+  ARTIFACT_ID: '18425285375'
+  ARTIFACT_DIGEST: 'sha256:459b1cefeed3e1294e74dfdfd78457f36647429e79978843c6e2bd844bb72211'
   ARTIFACT: 'CLUTCH-Workbench-Windows'
   EXE: 'CLUTCH-Workbench.exe'
-  TAG: 'desktop-preview-2027-01-01'
-  REQUIRED_RUNS: '53071046481:.github/workflows/desktop-windows.yml 53071046386:.github/workflows/ci.yml'
+  TAG: 'desktop-preview-2027-01-01-seclists'
+  REQUIRED_RUNS: '53197574874:.github/workflows/desktop-windows.yml 53197574684:.github/workflows/ci.yml'
 jobs:
   verify-source:
     if: github.ref == 'refs/heads/main'
@@ -36,7 +36,7 @@ jobs:
           set -euo pipefail
           repo="$GITHUB_REPOSITORY"
           test "$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          gh api "repos/$repo/compare/$SOURCE_SHA...$GITHUB_SHA" | jq -e '(.status == "ahead" or .status == "identical") and ([.files[].filename] | all(. == "README.md" or . == "CHANGELOG.md" or . == ".github/workflows/publish-desktop-preview.yml" or . == ".github/workflows/validate-desktop-preview.yml" or . == "docs/screenshots/CLUTCH-Workbench.webp"))'
+          gh api "repos/$repo/compare/$SOURCE_SHA...$GITHUB_SHA" | jq -e '(.status == "ahead" or .status == "identical") and ([.files[].filename] | all(. == "README.md" or . == "docs/SECLISTS.md" or . == "docs/README.fr.md" or . == "CHANGELOG.md" or . == ".github/workflows/publish-desktop-preview.yml" or . == ".github/workflows/validate-desktop-preview.yml" or . == "docs/screenshots/CLUTCH-Workbench.webp"))'
           for pair in $REQUIRED_RUNS; do
             run="${pair%%:*}"
             workflow="${pair#*:}"
@@ -94,12 +94,59 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Exercise source catalog UI with synthetic local files
+        run: python tests/gui_catalog_smoke.py
       - name: Verify the exact packaged local browser workspace
         shell: pwsh
         run: |
           $exe = Join-Path (Join-Path $env:RUNNER_TEMP 'clutch-current-preview-test') $env:EXE
           python tests/packaged_launcher_smoke.py $exe
           if ($LASTEXITCODE -ne 0) { throw 'Packaged launcher smoke failed' }
+      - name: Launch exact catalog window, verify responsiveness and exit
+        env:
+          EXPECTED_TITLE: 'CLUTCH | Reference catalog'
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'clutch-current-preview-test'
+          $exe = Join-Path $dir $env:EXE
+          # PyInstaller one-file applications can create a child process with the same executable path.
+          $name = [IO.Path]::GetFileNameWithoutExtension($env:EXE)
+          function PreviewProcesses {
+            @(Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })
+          }
+          if (@(PreviewProcesses).Count -ne 0) { throw 'Unexpected pre-existing preview process' }
+          $launcher = Start-Process -FilePath $exe -ArgumentList '--reference-catalog' -WorkingDirectory $dir -PassThru
+          try {
+            $deadline = [DateTime]::UtcNow.AddSeconds(90)
+            $window = $null
+            do {
+              $window = PreviewProcesses | Where-Object {
+                $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -eq $env:EXPECTED_TITLE -and $_.Responding
+              } | Select-Object -First 1
+              if ($null -ne $window) { break }
+              $launcher.Refresh()
+              if ($launcher.HasExited -and @(PreviewProcesses).Count -eq 0) {
+                throw "Preview exited before its window was ready (exit code $($launcher.ExitCode))"
+              }
+              Start-Sleep -Seconds 1
+            } while ([DateTime]::UtcNow -lt $deadline)
+            if ($null -eq $window) { throw 'No responsive preview window with the expected title appeared' }
+            Start-Sleep -Seconds 2
+            $window.Refresh()
+            if ($window.HasExited -or !$window.Responding -or $window.MainWindowTitle -ne $env:EXPECTED_TITLE) {
+              throw 'Preview window did not remain responsive'
+            }
+            Write-Host "Responsive window: $($window.MainWindowTitle)"
+            if (!$window.CloseMainWindow()) { throw 'Could not request window close' }
+            if (!$window.WaitForExit(15000)) { throw 'Preview did not close within 15 seconds' }
+            if ($null -ne $window.ExitCode -and $window.ExitCode -ne 0) { throw "Preview closed with exit code $($window.ExitCode)" }
+            # Get-Process may not retain a child exit code; the one-file launcher forwards the app exit code.
+            if (!$launcher.WaitForExit(15000)) { throw 'One-file launcher did not exit' }
+            if ($null -eq $launcher.ExitCode -or $launcher.ExitCode -ne 0) { throw "Launcher did not report a successful exit code: $($launcher.ExitCode)" }
+          } finally {
+            PreviewProcesses | Stop-Process -Force -ErrorAction SilentlyContinue
+          }
+          Write-Host 'Packaged reference catalog launch and clean exit verified.'
   publish:
     needs: [verify-source, packaged-startup]
     runs-on: ubuntu-latest
@@ -108,7 +155,7 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      OLD_PREVIEWS: 'desktop-preview-2026-12-30'
+      OLD_PREVIEWS: 'desktop-preview-2027-01-01'
       EXPECTED_SHA256: ${{ needs.verify-source.outputs.exe_sha }}
     steps:
       - name: Download and independently check the verified executable
@@ -132,7 +179,7 @@ jobs:
           fi
           if ! gh release view "$TAG" --repo "$repo" >/dev/null 2>&1; then
             printf 'CLUTCH Windows x64 desktop preview. For both desktop and laptop computers. Download the single executable; the sources are for developers only.\n\nSource: %s\nWindows build: https://github.com/%s/actions/runs/%s\nExecutable SHA-256: %s\n\nUnsigned development preview; manual usability and independent security review remain necessary. Review the project documentation and use only with authorization.\n' "$SOURCE_SHA" "$repo" "$BUILD_RUN" "$EXPECTED_SHA256" > release-notes.txt
-            gh release create "$TAG" "release-assets/$EXE" release-assets/SHA256SUMS.txt --repo "$repo" --target "$SOURCE_SHA" --prerelease --latest=false --title "Windows Desktop Preview — 01 Jan 2027" --notes-file release-notes.txt
+            gh release create "$TAG" "release-assets/$EXE" release-assets/SHA256SUMS.txt --repo "$repo" --target "$SOURCE_SHA" --prerelease --latest=false --title "Windows Desktop Preview — 01 Jan 2027 · Reference catalog" --notes-file release-notes.txt
           fi
           test "$(gh api "repos/$repo/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE_SHA"
           gh release view "$TAG" --repo "$repo" --json assets | jq -e --arg exe "$EXE" '([.assets[].name] | sort) == ([$exe,"SHA256SUMS.txt"] | sort)'
@@ -149,7 +196,7 @@ jobs:
           for old in $OLD_PREVIEWS; do
             test "$old" != "$TAG"
             if grep -Fxq -- "$old" <<< "$existing"; then
-              test "$(gh api "repos/$repo/git/ref/tags/$old" --jq .object.sha)" = "6e844108f046b38c8d53bc2312bd0fa94286a1f6"
+              test "$(gh api "repos/$repo/git/ref/tags/$old" --jq .object.sha)" = "f22430d706d530898a96f68b0c6983d5dd0baaf2"
               test "$(gh release view "$old" --repo "$repo" --json isPrerelease --jq .isPrerelease)" = "true"
               gh release delete "$old" --repo "$repo" --yes
             fi
