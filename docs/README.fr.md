@@ -1,6 +1,6 @@
 # CLUTCH Workbench
 
-**Version actuelle : 0.3.1 Studio.** [Télécharger l’exécutable Windows x64](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2027-01-01/CLUTCH-Workbench.exe) · [SHA256SUMS.txt](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2027-01-01/SHA256SUMS.txt). Vérifiez la somme avant exécution. Le logiciel est non signé.
+**Version actuelle : 0.3.1 Studio.** [Télécharger l’exécutable Windows x64](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2027-01-01-seclists/CLUTCH-Workbench.exe) · [SHA256SUMS.txt](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2027-01-01-seclists/SHA256SUMS.txt). Vérifiez la somme avant exécution. Le logiciel est non signé.
 
 Une boîte à outils locale et gratuite pour les développeurs, étudiants, professionnels et internautes. 21 outils : JSON, CSV, comparaison de texte, hachage SHA, mots de passe, UUID, inspection de JWT et d'URL, masquage de données, conversions et expressions régulières.
 
@@ -39,3 +39,7 @@ Enchaîne jusqu'à huit transformations parmi 17 outils compatibles. Choisis l'u
 L'interface est actuellement en anglais. Le masquage de données est une aide heuristique, pas une anonymisation garantie ; le décodage JWT ne vérifie pas la signature. Consulte le guide de sécurité avant d'utiliser des données sensibles.
 
 Les contributions sont bienvenues : corrections utiles, tests, traductions, accessibilité et nouvelles fonctionnalités.
+
+### Catalogue de références local
+
+Dans PowerShell, exécutez `.\CLUTCH-Workbench.exe --reference-catalog` pour ouvrir le catalogue hors ligne sans démarrer le serveur web local.
