@@ -1,11 +1,23 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {parseStudioReport,inspectStudioReport,compareStudioReports,compareStudioTimeline,searchStudioRows,verifyStudioDigest,STUDIO_MAX_BYTES} from '../src/studio.js';
+import {parseStudioReport,inspectStudioReport,compareStudioReports,compareStudioTimeline,describeStudioChange,searchStudioRows,verifyStudioDigest,STUDIO_MAX_BYTES} from '../src/studio.js';
 
 const encode=s=>new TextEncoder().encode(s);
 const fixture=(rows=[],extra={})=>({schema:'clutch-report/v1',title:'Studio report 🌍',columns:['id','value'],rows,metrics:{total:rows.length},chart:{},notes:[],edges:[],metadata:{},...extra});
 const parse=(rows,extra)=>parseStudioReport(encode(JSON.stringify(fixture(rows,extra))));
+test('detail resolves original row indexes, typed values and absent fields',()=>{
+  const before=parse([{id:1,value:null},{id:2,value:'removed'},{id:4,value:'same'}]);
+  const after=parse([{id:4,value:'same'},{id:1},{id:3,value:{nested:['new',false,0]}}]);
+  const {changes}=compareStudioReports(before,after,['id']);
+  const by=status=>changes.find(x=>x.status===status);
+  assert.deepEqual(describeStudioChange(before,after,by('Modified')),[{column:'value',before:{present:true,value:null},after:{present:false}}]);
+  assert.deepEqual(describeStudioChange(before,after,by('Removed')),[{column:'id',before:{present:true,value:2},after:{present:false}},{column:'value',before:{present:true,value:'removed'},after:{present:false}}]);
+  const added=describeStudioChange(before,after,by('Added'));
+  assert.equal(added[0].after.value,3);assert.deepEqual(added[1].after.value.nested,['new',false,0]);
+  assert.deepEqual(describeStudioChange(before,after,by('Unchanged')),[]);
+  assert.throws(()=>describeStudioChange(before,after,{...by('Modified'),before:99}),/row/);
+});
 test('valid report preserves typed values and hashes exact UTF-8 bytes including BOM and CRLF',async()=>{
   const text='\ufeff'+JSON.stringify(fixture([{id:'α',value:{nested:['🌍',true,null,0]}}]),null,2).replaceAll('\n','\r\n');
   const bytes=encode(text),result=await inspectStudioReport(bytes);

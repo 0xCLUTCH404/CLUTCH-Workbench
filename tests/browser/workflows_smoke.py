@@ -75,10 +75,28 @@ with sync_playwright() as p:
  assert page.locator('.studio-count strong').all_text_contents()==['1','1','1','0']
  page.get_by_label('Change filter').select_option('Modified')
  expect(page.locator('.studio-panel').last.locator('tbody tr')).to_have_count(1)
+ page.get_by_role('button',name='View details').click()
+ detail=page.locator('.studio-change-details')
+ expect(detail.get_by_role('heading',name='Row details — Modified')).to_be_visible()
+ expect(detail).to_contain_text('PRIVATE <img src=bad>')
+ expect(detail).to_contain_text('"changed"')
+ assert detail.locator('img').count()==0
+ page.get_by_role('button',name='Close details').click()
+ expect(detail).to_be_hidden()
+ expect(page.get_by_role('button',name='View details')).to_be_focused()
+ page.get_by_role('button',name='View details').click()
+ page.get_by_label('Change filter').select_option('Added')
+ expect(detail).to_be_hidden()
+ page.get_by_role('button',name='View details').click()
+ expect(detail).to_contain_text('(not present)')
+ expect(detail).to_contain_text('"added"')
+ page.get_by_label('Change filter').select_option('Modified')
+ expect(detail).to_be_hidden()
  with page.expect_download() as downloaded:
   page.get_by_role('button',name='Export comparison JSON').click()
  comparison=json.loads(Path(downloaded.value.path()).read_text())
  assert comparison['schema']=='clutch-report-comparison/v1'
+ assert 'PRIVATE <img src=bad>' not in json.dumps(comparison)
  assert comparison['counts']=={'Added':1,'Removed':1,'Modified':1,'Unchanged':0}
  assert comparison['baseline']['sha256']==digest
  page.get_by_label('Search report rows').fill('removed')
@@ -117,6 +135,10 @@ with sync_playwright() as p:
  page.goto(base+'/#workflows');page.reload();page.wait_for_selector('h1:text-is("Workflows")')
  page.evaluate('navigator.serviceWorker.ready');page.wait_for_function('() => navigator.serviceWorker.controller !== null');ctx.set_offline(True);page.reload();page.wait_for_selector('h1:text-is("Workflows")');page.get_by_role('button',name='Example',exact=True).click();page.get_by_role('button',name='Run workflow').click();page.wait_for_selector('.status.success')
  page.goto(base+'/#studio');page.reload();page.wait_for_selector('h1:text-is("Studio reports")');digest=upload_studio('Baseline report',[{'id':1,'value':'offline'}]);expect(page.locator('.studio-hash')).to_contain_text(digest)
+ upload_studio('Current report',[{'id':1,'value':None}]);expect(page.locator('.studio-hash')).to_have_count(2)
+ page.get_by_label('Key column 1').select_option(label='id');page.get_by_role('button',name='Compare reports').click()
+ page.get_by_role('button',name='View details').click()
+ expect(page.locator('.studio-change-details tbody td')).to_have_text(['value','"offline"','null'])
  assert not errors,errors
  assert all('PRIVATE' not in url and not data for url,data in requests)
  assert not any('PRIVATE' in v for v in page.evaluate('Object.values(localStorage)'))

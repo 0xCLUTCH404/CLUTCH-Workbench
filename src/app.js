@@ -1,6 +1,6 @@
 import { tools, categories, hashBytes } from './tools.js?v=0.3.1';
 import { workflowTools, defaultStep, validateWorkflow, readSavedWorkflows, runWorkflow, exportRecipe, importRecipe, presets, MAX_STEPS, MAX_SAVED, MAX_RECIPE_BYTES } from './workflows.js?v=0.3.1';
-import { inspectStudioReport,compareStudioTimeline,searchStudioRows,verifyStudioDigest,STUDIO_MAX_BYTES } from './studio.js?v=0.3.1-studio.2';
+import { inspectStudioReport,compareStudioTimeline,describeStudioChange,searchStudioRows,verifyStudioDigest,STUDIO_MAX_BYTES } from './studio.js?v=0.3.1-studio.3';
 import { iconPath } from './icons.js?v=0.3.1';
 const $=s=>document.querySelector(s);
 const el=(tag,cls='',txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
@@ -277,16 +277,31 @@ function studioPage(){
         const intervals=compareStudioTimeline(entries.map(e=>e.report),chosen),interval=el('select');
         selectOptions(interval,intervals.map((diff,i)=>[String(i),short[diff.from]+' → '+short[diff.to]]));
         const [query,queryField]=search('Search comparison rows'),filter=el('select');selectOptions(filter,[['All','All changes'],...Object.keys(intervals[0].counts).map(k=>[k,k])]);
-        const metrics=el('div'),sectionChanges=el('p','studio-subtle'),list=el('div'),bar=el('div','studio-toolbar');
+        const metrics=el('div'),sectionChanges=el('p','studio-subtle'),list=el('div'),details=el('section','studio-change-details'),bar=el('div','studio-toolbar');
+        details.hidden=true;
+        function clearDetails(){details.replaceChildren();details.hidden=true}
+        function showDetails(diff,change,trigger){
+          const cells=describeStudioChange(entries[diff.from].report,entries[diff.to].report,change);
+          const format=cell=>{if(!cell.present)return '(not present)';const value=JSON.stringify(cell.value);return value.length>4096?value.slice(0,4096)+'… (truncated)':value};
+          const heading=el('h3','','Row details — '+change.status);heading.tabIndex=-1;
+          details.replaceChildren(heading,el('p','studio-subtle','Key: '+clipped(change.key)+' · Values shown as JSON; absent fields are distinct from null.'),
+            table(['Column',short[diff.from],short[diff.to]],cells.map(c=>[c.column,format(c.before),format(c.after)])),btn('Close details','secondary',()=>{clearDetails();trigger.focus()}));
+          details.hidden=false;heading.focus();
+        }
         const exportButton=btn('Export comparison JSON','secondary',()=>{
           const snapshots=entries.map(({report,sha256})=>({title:report.title,sha256}));
           const payload=entries.length===2?{schema:'clutch-report-comparison/v1',baseline:snapshots[0],current:snapshots[1],keys:chosen,counts:intervals[0].counts,changes:intervals[0].changes,changed_sections:intervals[0].changed_sections}:{schema:'clutch-report-comparison/v2',reports:snapshots,keys:chosen,intervals};
           const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'})),a=el('a');a.href=url;a.download='clutch-studio-comparison.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
         });
         if(entries.length===3)result.append(field('Comparison interval',interval));
-        result.append(metrics,sectionChanges);bar.append(field('Change filter',filter),queryField,exportButton);result.append(bar,list);
+        result.append(metrics,sectionChanges);bar.append(field('Change filter',filter),queryField,exportButton);result.append(bar,list,details);
         function draw(){const diff=intervals[Number(interval.value)],q=query.value.trim().toLowerCase(),rows=diff.changes.filter(x=>(filter.value==='All'||x.status===filter.value)&&(!q||[x.key,x.status,x.changed_columns.join(' '),x.before,x.after].some(v=>v!==null&&String(v).toLowerCase().includes(q))));
-          list.replaceChildren();pagination(list,rows,part=>table(['Status','Key values',short[diff.from]+' row',short[diff.to]+' row','Changed columns'],part.map(x=>[x.status,clipped(x.key),x.before??'—',x.after??'—',clipped(x.changed_columns.join(', '))])));
+          list.replaceChildren();pagination(list,rows,part=>{
+            clearDetails();
+            const grid=table(['Status','Key values',short[diff.from]+' row',short[diff.to]+' row','Changed columns','Inspect'],part.map(x=>[x.status,clipped(x.key),x.before??'—',x.after??'—',clipped(x.changed_columns.join(', ')),'']));
+            grid.querySelectorAll('tbody tr').forEach((row,i)=>{const change=part[i];if(change.status!=='Unchanged'){const button=btn('View details','secondary',()=>showDetails(diff,change,button));row.lastElementChild.append(button)}});
+            return grid;
+          });
           const counts=el('div','studio-counts');for(const [label,count] of Object.entries(diff.counts)){const stat=el('div','studio-count');stat.append(el('strong','',String(count)),el('span','',label));counts.append(stat)}metrics.replaceChildren(counts);
           sectionChanges.textContent='Other changed sections: '+(diff.changed_sections.join(', ')||'none')+'. Section changes do not affect row counts.';
         }
