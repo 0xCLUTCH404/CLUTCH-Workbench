@@ -44,10 +44,18 @@ test('versioned application resources match the offline precache', async () => {
   assert.ok(workflows.includes('./tools.js?v='+version));
   assert.ok(js.includes('./sw.js?v='+version));
   assert.ok(html.includes('WORKBENCH / '+version));
-  for(const path of ['styles.css','src/app.js','manifest.webmanifest','icon.png','icon-192.png']){
+  for(const path of ['styles.css','manifest.webmanifest','icon.png','icon-192.png']){
     assert.ok(html.includes(path+'?v='+version),path);
     assert.ok(sw.includes("'./"+path+"?v="+version+"'"),path);
   }
+  const app=html.match(/src="(src\/app\.js\?v=[^"]+)"/)?.[1];
+  const studio=js.match(/from '\.\/(studio\.js\?v=[^']+)'/)?.[1];
+  assert.ok(app?.startsWith('src/app.js?v='+version+'-'));
+  assert.ok(studio?.startsWith('studio.js?v='+version+'-'));
+  assert.equal(app.split('?v=')[1],studio.split('?v=')[1]);
+  assert.ok(sw.includes("'./"+app+"'"));
+  assert.ok(sw.includes("'./src/"+studio+"'"));
+  assert.ok(sw.includes("'clutch-workbench-v"+app.split('?v=')[1]+"'"));
   for(const path of ['tools.js','icons.js','regex-worker.js','workflows.js']){
     assert.ok(js.includes('./'+path+'?v='+version),path);
     assert.ok(sw.includes("'./src/"+path+"?v="+version+"'"),path);

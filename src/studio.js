@@ -144,6 +144,19 @@ export function compareStudioReports(before,after,keys){
   return {counts,changes};
 }
 
+/** Resolve one comparison result on demand, retaining absence and JSON types. */
+export function describeStudioChange(before,after,change){
+  function resolve(report,number){
+    if(number===null)return null;
+    if(!Number.isInteger(number)||number<1||number>report.rows.length)fail('Invalid comparison row number.');
+    return report.rows[number-1];
+  }
+  const a=resolve(before,change.before),b=resolve(after,change.after);
+  const cell=(row,column)=>row&&own(row,column)?{present:true,value:row[column]}:{present:false};
+  const columns=a&&b?change.changed_columns:(a?before.columns:after.columns).filter(c=>(a&&own(a,c))||(b&&own(b,c)));
+  return columns.map(column=>({column,before:cell(a,column),after:cell(b,column)}));
+}
+
 /** Optional expected digest is independently supplied by the operator. */
 export function verifyStudioDigest(actual,expected){
   if(typeof actual!=='string'||!/^[a-f0-9]{64}$/i.test(actual))fail('Invalid computed SHA-256.');
