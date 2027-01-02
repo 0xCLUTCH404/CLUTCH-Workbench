@@ -8,9 +8,9 @@
   <p><a href="https://github.com/0xCLUTCH404/CLUTCH-Workbench/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/0xCLUTCH404/CLUTCH-Workbench/actions/workflows/ci.yml/badge.svg"></a> <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-ff3d4d"></a> <img alt="Local-first" src="https://img.shields.io/badge/privacy-local--first-16161a"></p>
 </div>
 
-## Current release — 0.3.1 Studio preview
+## Windows desktop releases — 0.3.1 Studio
 
-**Windows x64 (desktop and laptop):** [Download CLUTCH-Workbench.exe](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2027-01-01-seclists/CLUTCH-Workbench.exe) · [SHA256SUMS.txt](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/download/desktop-preview-2027-01-01-seclists/SHA256SUMS.txt) · [Release details](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases/tag/desktop-preview-2027-01-01-seclists). Verify the checksum before running. The portable executable is unsigned; source files are for developers. The executable starts a local browser workspace; no separate Python or Node.js runtime installation is needed for the packaged build.
+**Windows x64 (desktop and laptop):** [Windows releases](https://github.com/0xCLUTCH404/CLUTCH-Workbench/releases). Choose the current published preview and download `CLUTCH-Workbench.exe` and `SHA256SUMS.txt`. Verify the checksum before running. The portable executable is unsigned; source files are for developers. The executable starts a local browser workspace; no separate Python or Node.js runtime installation is needed for the packaged build.
 
 It opens your default browser at `http://127.0.0.1:4173/`. Close the console or press Ctrl+C to stop the local service. If the port is occupied, choose another with `--port 4174`. Browser preferences are scoped to that address. The web/PWA edition remains available.
 
